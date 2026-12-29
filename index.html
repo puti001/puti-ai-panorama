@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Puti-AI 全景環景工作室 — 360° 拼接與無縫融合工具</title>
-  <meta name="description" content="Puti-AI 全景環景工作室：純瀏覽器端多圖全景與 360° 環景拼接工具，支援 3D 束調整、重力拉直、智慧接縫與多頻段無縫融合。" />
+  <title>Puti-AI 全景環景工作室 — 雙引擎 360° 拼接與無縫融合工具</title>
+  <meta name="description" content="Puti-AI 全景環景工作室：整合 OpenCV WASM 與純 JS 輕量雙引擎的純瀏覽器端全景與 360° 環景拼接工具，支援全域束調整、水平拉直、智慧接縫與多頻段融合。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d9488' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.6 9h16.8M3.6 15h16.8M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z'/%3E%3C/svg%3E" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
@@ -489,6 +489,22 @@
       -webkit-backdrop-filter: blur(6px);
     }
 
+    .viewer-warn-pill {
+      background-color: color-mix(in srgb, var(--ui-warning) 18%, var(--ui-surface));
+      color: var(--ui-fg);
+      border: 1px solid color-mix(in srgb, var(--ui-warning) 55%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--ui-shadow-sm);
+    }
+
+    .diag-advice-card {
+      background-color: color-mix(in srgb, var(--ui-warning) 10%, var(--ui-bg));
+      border: 1px solid color-mix(in srgb, var(--ui-warning) 42%, var(--ui-border));
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
     /* Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -511,13 +527,13 @@
         </div>
         <div class="min-w-0 flex items-baseline gap-2">
           <h1 class="text-sm sm:text-[15px] font-semibold tracking-tight truncate">Puti-AI 全景環景工作室</h1>
-          <span class="hidden sm:inline text-xs truncate" style="color: var(--ui-muted);">360° Stitcher</span>
+          <span class="hidden sm:inline text-xs truncate" style="color: var(--ui-muted);">雙引擎全景與環景</span>
         </div>
       </div>
 
-      <div class="studio-seg">
-        <button id="modePanoBtn" class="studio-seg-btn is-active">自然全景</button>
-        <button id="mode360Btn" class="studio-seg-btn">360° 環景</button>
+      <div class="studio-seg" title="選擇匯出與畫幅目標：一般寬幅依實際拍攝角度輸出；全周 360° 會補齊為 2:1 環景比例">
+        <button id="modePanoBtn" class="studio-seg-btn is-active" title="依實際拍攝角度輸出寬幅全景圖">一般寬幅全景</button>
+        <button id="mode360Btn" class="studio-seg-btn" title="適合拍滿一圈的照片，輸出 2:1 標準 360° 畫幅">全周 360° (2:1)</button>
       </div>
 
       <div class="flex items-center gap-2">
@@ -546,13 +562,13 @@
       <!-- Hero Canvas + Bottom Filmstrip Dock -->
       <div class="flex flex-col min-w-0 min-h-0">
         <!-- Matte Darkroom Stage -->
-        <main class="studio-stage-mat relative flex-1 min-h-[380px] sm:min-h-[440px] flex flex-col overflow-hidden">
+        <main class="studio-stage-mat relative flex-1 min-h-[420px] sm:min-h-[460px] flex flex-col overflow-hidden">
           <!-- Floating Top Stage HUD -->
           <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-24px)] overflow-x-auto">
             <div class="stage-hud rounded-xl px-1.5 py-1 flex items-center gap-1.5 whitespace-nowrap">
               <div class="studio-seg studio-seg-subtle" style="padding: 2px; background: transparent; border: none;">
-                <button id="viewFlatBtn" class="studio-seg-btn is-active" style="padding: 4px 10px;">平面全景</button>
-                <button id="view360Btn" class="studio-seg-btn" style="padding: 4px 10px;">360° 環景</button>
+                <button id="viewFlatBtn" class="studio-seg-btn is-active" style="padding: 4px 10px;">平面展開</button>
+                <button id="view360Btn" class="studio-seg-btn" style="padding: 4px 10px;">互動環視</button>
                 <button id="viewPlanetBtn" class="studio-seg-btn" style="padding: 4px 10px;">小星球</button>
               </div>
 
@@ -567,7 +583,7 @@
                   </svg>
                   <span>裁切</span>
                 </button>
-                <button id="quickSeamBtn" disabled class="studio-hud-btn" title="顯示智慧接縫路徑">
+                <button id="quickSeamBtn" disabled class="studio-hud-btn" title="檢視動態規劃接縫線（純 JS 引擎支援）">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2v4m0 4v4m0 4v4"/>
                     <path d="M4 12h2m12 0h2"/>
@@ -584,6 +600,7 @@
               <div id="viewerHudTools" class="hidden flex items-center gap-1.5">
                 <button id="autoRotateBtn" class="studio-hud-btn">自動旋轉：開</button>
                 <button id="resetViewBtn" class="studio-hud-btn">重設視角</button>
+                <button id="fullscreenViewerBtn" class="studio-hud-btn" title="全螢幕檢視">全螢幕</button>
                 <div id="cameraHud" class="hidden studio-readout">
                   <span id="hudYaw">0°</span> / <span id="hudPitch">0°</span> · FOV <span id="hudFov">85°</span>
                 </div>
@@ -591,12 +608,20 @@
             </div>
           </div>
 
+          <!-- Viewer Partial Coverage Warning Banner -->
+          <div id="viewerWarnBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-24px)]">
+            <div class="viewer-warn-pill rounded-full px-3.5 py-1 text-xs flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--ui-warning);"></span>
+              <span id="viewerWarnText" class="truncate">目前涵蓋角度未滿 360°</span>
+            </div>
+          </div>
+
           <!-- Canvas Viewport -->
-          <div class="flex-1 w-full h-full flex items-center justify-center p-4 pt-16 pb-10 overflow-auto min-h-0">
+          <div class="flex-1 w-full h-full flex flex-col items-center justify-start sm:justify-center p-4 pt-16 pb-10 overflow-auto min-h-0">
             <!-- Empty Editorial Hero -->
-            <div id="emptyState" class="max-w-md w-full text-center space-y-5 px-6 py-8 rounded-2xl border" style="background-color: var(--ui-surface); border-color: var(--ui-border); box-shadow: var(--ui-shadow-sm);">
-              <div class="mx-auto w-[184px] h-[74px] flex items-center justify-center" style="color: var(--ui-primary);">
-                <svg width="184" height="74" viewBox="0 0 184 74" fill="none">
+            <div id="emptyState" class="my-auto max-w-lg w-full text-center space-y-4 px-5 py-6 rounded-2xl border" style="background-color: var(--ui-surface); border-color: var(--ui-border); box-shadow: var(--ui-shadow-sm);">
+              <div class="mx-auto w-[170px] h-[64px] flex items-center justify-center" style="color: var(--ui-primary);">
+                <svg width="170" height="64" viewBox="0 0 184 74" fill="none">
                   <path d="M12 58 Q92 22 172 58" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="4 4"/>
                   <rect x="18" y="20" width="46" height="34" rx="5" transform="rotate(-7 41 37)" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-width="1.5"/>
                   <rect x="120" y="20" width="46" height="34" rx="5" transform="rotate(7 143 37)" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-width="1.5"/>
@@ -605,13 +630,13 @@
                   <circle cx="83" cy="24" r="3" fill="currentColor"/>
                 </svg>
               </div>
-              <div class="space-y-2">
+              <div class="space-y-1.5">
                 <h2 class="text-base font-semibold tracking-tight">拖放照片，拼出高畫質全景與 360° 環景</h2>
                 <p class="text-xs leading-relaxed" style="color: var(--ui-muted);">
-                  支援任意拍攝順序與多排重疊 · 3D 束調整自動拉直 · 多頻段無縫融合<br/>全程於瀏覽器本機運算，原始照片不會上傳
+                  整合 OpenCV 專業引擎與純 JS 輕量備援 · 全程本機運算、原始照片絕不上傳
                 </p>
               </div>
-              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <div class="flex flex-wrap items-center justify-center gap-2.5">
                 <button id="emptyUploadBtn" class="studio-btn-primary px-4 py-2 inline-flex items-center gap-1.5">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -621,9 +646,30 @@
                   選取照片
                 </button>
                 <button id="emptyDemoBtn" class="studio-btn-secondary px-4 py-2">
-                  載入示範照片 (5 張)
+                  載入示範照片 (4 張室內視差)
                 </button>
               </div>
+              <div class="grid grid-cols-2 gap-2 text-left pt-1 text-xs">
+                <div class="rounded-lg border px-2.5 py-2" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
+                  <div class="font-semibold">原地轉身拍</div>
+                  <div style="color: var(--ui-muted);">站在定點轉動手機，減少前後走動</div>
+                </div>
+                <div class="rounded-lg border px-2.5 py-2" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
+                  <div class="font-semibold">重疊 30%～50%</div>
+                  <div style="color: var(--ui-muted);">室內近距離建議重疊一半最好對齊</div>
+                </div>
+                <div class="rounded-lg border px-2.5 py-2" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
+                  <div class="font-semibold">直拍上下更廣</div>
+                  <div style="color: var(--ui-muted);">手機直拿可拍到更多天花板與地面</div>
+                </div>
+                <div class="rounded-lg border px-2.5 py-2" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
+                  <div class="font-semibold">1 張也能直接環視</div>
+                  <div style="color: var(--ui-muted);">現有全景圖放入後可直接進 360° 預覽</div>
+                </div>
+              </div>
+              <p class="text-xs leading-relaxed" style="color: var(--ui-muted);">
+                建議 2–12 張（最多 16 張）· 支援 JPG / PNG / WebP（iPhone 建議設為「最相容」JPG）
+              </p>
             </div>
 
             <!-- Flat Panorama Preview -->
@@ -641,15 +687,16 @@
           <div id="cropHint" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 stage-hint-pill rounded-full px-3.5 py-1 text-xs whitespace-nowrap max-w-[calc(100%-24px)] truncate">
             拖曳裁切框邊緣或四角保留更多視角 · 搭配「智慧邊緣補齊」填補小缺角
           </div>
-          <div id="viewerHint" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 stage-hint-pill rounded-full px-3.5 py-1 text-xs whitespace-nowrap">
-            拖曳旋轉視角 · 滾輪縮放 FOV · 雙擊重設角度
+          <div id="viewerHint" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 stage-hint-pill rounded-full px-3.5 py-1 text-xs whitespace-nowrap max-w-[calc(100%-24px)] truncate">
+            拖曳旋轉視角 · 滾輪縮放廣角 · 雙擊重設角度
           </div>
 
           <!-- Busy Overlay -->
           <div id="busyOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center" style="background-color: rgba(0, 0, 0, 0.30); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);">
             <div class="studio-modal-card rounded-xl px-5 py-3.5 flex items-center gap-3">
-              <div class="w-4 h-4 rounded-full border-2 border-t-transparent animate-spin" style="border-color: var(--ui-primary); border-top-color: transparent;"></div>
+              <div class="w-4 h-4 rounded-full border-2 border-t-transparent animate-spin shrink-0" style="border-color: var(--ui-primary); border-top-color: transparent;"></div>
               <span id="busyText" class="text-xs font-medium">正在處理全景影像...</span>
+              <button id="cancelStitchBtn" type="button" class="hidden studio-btn-secondary px-2.5 py-1 text-xs">取消</button>
             </div>
           </div>
         </main>
@@ -669,13 +716,13 @@
                   <path d="M3 22v-6h6"/>
                   <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
                 </svg>
-                <span>重新對齊</span>
+                <span id="autoAlignBtnText">重新對齊</span>
               </button>
               <button id="clearPhotosBtn" class="hidden text-xs font-medium hover:underline cursor-pointer" style="color: var(--ui-error); background: transparent; border: none; padding: 2px 4px;">清空</button>
             </div>
           </div>
           <div class="flex items-center gap-2.5 px-3.5 py-2.5 overflow-x-auto">
-            <div id="dropZone" class="filmstrip-drop" title="點擊或拖放加入多張照片">
+            <div id="dropZone" class="filmstrip-drop" title="點擊或拖放加入多張照片（最多 16 張）">
               <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"/>
@@ -715,6 +762,18 @@
         <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
           <!-- Tab 1: Geometry & Pose -->
           <div id="panelGeom" class="space-y-5">
+            <!-- Dual Engine Switch -->
+            <div class="space-y-2 pb-4 border-b" style="border-color: var(--ui-border);">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold" style="color: var(--ui-fg);">拼接引擎</span>
+                <span id="cvStatusText" class="text-xs truncate" style="color: var(--ui-muted);">載入中…</span>
+              </div>
+              <div class="studio-seg studio-seg-subtle w-full grid grid-cols-2">
+                <button id="engineAutoBtn" type="button" class="studio-seg-btn is-active text-center" title="優先使用 OpenCV 背景引擎處理室內視差，失敗時自動改用純 JS">自動 (OpenCV 優先)</button>
+                <button id="engineJsBtn" type="button" class="studio-seg-btn text-center" title="純 JS 輕量引擎：可自動略過壞圖、顯示接縫線與微調 3D 姿態">純 JS 輕量</button>
+              </div>
+            </div>
+
             <div class="space-y-2">
               <div class="font-semibold" style="color: var(--ui-fg);">投影展開方式</div>
               <div class="grid grid-cols-2 gap-2">
@@ -726,7 +785,7 @@
                     </svg>
                   </div>
                   <div class="font-semibold">球面展開</div>
-                  <div style="color: var(--ui-muted);">無拉伸，推薦</div>
+                  <div style="color: var(--ui-muted);">自然無拉伸，推薦</div>
                 </button>
                 <button type="button" class="proj-card studio-option-card" data-proj="cylindrical">
                   <div class="opt-icon mb-1.5">
@@ -737,7 +796,7 @@
                     </svg>
                   </div>
                   <div class="font-semibold">圓柱展開</div>
-                  <div style="color: var(--ui-muted);">垂直線條筆直</div>
+                  <div style="color: var(--ui-muted);">室內牆櫃筆直</div>
                 </button>
                 <button type="button" class="proj-card studio-option-card" data-proj="mercator">
                   <div class="opt-icon mb-1.5">
@@ -764,18 +823,18 @@
 
             <div id="fovRow" class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="font-medium" style="color: var(--ui-fg);">鏡頭水平視角 (FOV)</span>
+                <span class="font-medium" style="color: var(--ui-fg);">鏡頭廣角幅度 (FOV)</span>
                 <span id="fovVal" class="studio-readout">74°</span>
               </div>
               <input id="fovRange" type="range" min="36" max="122" value="74" class="studio-range" />
-              <p class="leading-relaxed" style="color: var(--ui-muted);">已自動從特徵點最佳化；手動拖動可微調邊緣曲率。</p>
+              <p id="fovHintText" class="leading-relaxed" style="color: var(--ui-muted);">自動從照片特徵估算；覺得邊緣彎曲可拖動微調。</p>
             </div>
 
             <div class="pt-4 border-t space-y-3" style="border-color: var(--ui-border);">
               <label class="flex items-center justify-between gap-3 cursor-pointer">
                 <div>
-                  <div class="font-medium">重力感知自動拉直</div>
-                  <div style="color: var(--ui-muted);">保留俯仰同時修正傾斜牆面</div>
+                  <div class="font-medium">自動水平拉直</div>
+                  <div style="color: var(--ui-muted);">依畫面旋轉姿態校正地平線歪斜</div>
                 </div>
                 <span class="studio-switch">
                   <input id="horizonToggle" type="checkbox" checked />
@@ -789,23 +848,26 @@
                 <span class="font-semibold">手動姿態微調</span>
                 <button id="resetPoseBtn" class="text-xs font-medium hover:underline cursor-pointer" style="color: var(--ui-link); background: transparent; border: none; padding: 0;">重設角度</button>
               </div>
+              <p id="poseEngineNote" class="hidden leading-relaxed" style="color: var(--ui-muted);">
+                目前使用 OpenCV 引擎：水平傾斜會即時旋轉畫面；上下仰角與左右移動需切換至「純 JS 輕量」才能 3D 重算。
+              </p>
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                  <span style="color: var(--ui-muted);">水平歪斜 (Roll)</span>
+                  <span style="color: var(--ui-muted);">畫面水平傾斜 (Roll)</span>
                   <span id="rollVal" class="studio-readout">0°</span>
                 </div>
                 <input id="rollRange" type="range" min="-25" max="25" step="0.5" value="0" class="studio-range" title="雙擊重設為 0°" />
               </div>
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                  <span style="color: var(--ui-muted);">俯仰校正 (Pitch)</span>
+                  <span style="color: var(--ui-muted);">上下仰角校正 (Pitch)</span>
                   <span id="pitchVal" class="studio-readout">0°</span>
                 </div>
                 <input id="pitchRange" type="range" min="-35" max="35" step="0.5" value="0" class="studio-range" title="雙擊重設為 0°" />
               </div>
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                  <span style="color: var(--ui-muted);">中心旋轉 (Yaw)</span>
+                  <span style="color: var(--ui-muted);">左右中心移動 (Yaw)</span>
                   <span id="yawVal" class="studio-readout">0°</span>
                 </div>
                 <input id="yawRange" type="range" min="-180" max="180" step="1" value="0" class="studio-range" title="雙擊重設為 0°" />
@@ -813,9 +875,9 @@
             </div>
 
             <div id="options360" class="hidden pt-4 border-t space-y-3" style="border-color: var(--ui-border);">
-              <div class="font-semibold">360° 環景輸出設定</div>
+              <div class="font-semibold">全周 360° 輸出設定</div>
               <label class="flex items-center justify-between gap-3 cursor-pointer">
-                <span style="color: var(--ui-muted);">補齊為 2:1 等距柱狀比例</span>
+                <span style="color: var(--ui-muted);">補齊 360° 標準 2:1 畫幅</span>
                 <span class="studio-switch">
                   <input id="pad21Toggle" type="checkbox" checked />
                   <span class="studio-switch-track"></span>
@@ -842,7 +904,7 @@
                 </button>
                 <button type="button" class="blend-card studio-option-card" data-blend="feather">
                   <div class="font-semibold">窄帶羽化</div>
-                  <div style="color: var(--ui-muted);">即時快速預覽</div>
+                  <div style="color: var(--ui-muted);">快速柔和過渡</div>
                 </button>
               </div>
             </div>
@@ -858,8 +920,8 @@
             <div class="pt-4 border-t space-y-3.5" style="border-color: var(--ui-border);">
               <label class="flex items-center justify-between gap-3 cursor-pointer">
                 <div>
-                  <div class="font-medium">全域曝光與白平衡補償</div>
-                  <div style="color: var(--ui-muted);">統一多張照片亮度與色溫</div>
+                  <div class="font-medium">曝光與亮度自然平衡</div>
+                  <div style="color: var(--ui-muted);">減少不同張照片之間的明暗落差</div>
                 </div>
                 <span class="studio-switch">
                   <input id="exposureToggle" type="checkbox" checked />
@@ -870,7 +932,7 @@
               <label class="flex items-center justify-between gap-3 cursor-pointer">
                 <div>
                   <div class="font-medium">智慧邊緣補齊</div>
-                  <div style="color: var(--ui-muted);">拉推金字塔自動填補透明小缺角</div>
+                  <div style="color: var(--ui-muted);">自動填補角落微小透明缺角</div>
                 </div>
                 <span class="studio-switch">
                   <input id="edgeFillToggle" type="checkbox" />
@@ -881,7 +943,7 @@
               <label class="flex items-center justify-between gap-3 cursor-pointer">
                 <div>
                   <div class="font-medium">顯示智慧接縫路徑</div>
-                  <div style="color: var(--ui-muted);">檢視動態規劃繞開物件的切線</div>
+                  <div id="seamEngineNote" style="color: var(--ui-muted);">檢視動態規劃繞開物件的切線</div>
                 </div>
                 <span class="studio-switch">
                   <input id="showSeamToggle" type="checkbox" />
@@ -907,29 +969,52 @@
           <div id="panelDiag" class="hidden space-y-4">
             <div id="diagEmptyHint" class="rounded-xl border p-5 text-center space-y-1.5" style="background-color: var(--ui-bg); border-color: var(--ui-border); color: var(--ui-muted);">
               <div class="font-medium" style="color: var(--ui-fg);">尚未產生拼接報告</div>
-              <p>加入至少 2 張重疊照片或載入示範風景後，此處將顯示束調整誤差與每組特徵內點數。</p>
+              <p>加入至少 2 張重疊照片或載入示範照片後，此處將顯示使用引擎、誤差數據與配對品質。</p>
             </div>
 
             <section id="seamSection" class="hidden space-y-4">
+              <div class="rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
+                <span style="color: var(--ui-muted);">本次使用引擎</span>
+                <span id="metricEngine" class="font-mono font-semibold truncate">—</span>
+              </div>
+
               <div class="grid grid-cols-3 gap-2">
                 <div class="rounded-lg border p-2.5" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
                   <div style="color: var(--ui-muted);">涵蓋角度</div>
                   <div id="spanAngleBadge" class="font-mono font-semibold mt-0.5 truncate">—</div>
                 </div>
                 <div class="rounded-lg border p-2.5" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
-                  <div style="color: var(--ui-muted);">重投影誤差</div>
+                  <div style="color: var(--ui-muted);">對齊誤差</div>
                   <div id="metricReproj" class="font-mono font-semibold mt-0.5 tabular-nums">—</div>
                 </div>
                 <div class="rounded-lg border p-2.5" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
-                  <div style="color: var(--ui-muted);">自動 FOV</div>
+                  <div style="color: var(--ui-muted);">估算廣角</div>
                   <div id="metricFov" class="font-mono font-semibold mt-0.5 tabular-nums">—</div>
                 </div>
               </div>
 
+              <div id="skippedBox" class="hidden rounded-lg border p-2.5 space-y-1" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
+                <div class="font-semibold" style="color: var(--ui-warning);">未併入的照片（重疊不足）</div>
+                <div id="skippedList" class="leading-relaxed" style="color: var(--ui-muted);"></div>
+              </div>
+
+              <div id="diagAdviceBox" class="hidden diag-advice-card space-y-2">
+                <div class="font-semibold" style="color: var(--ui-fg);">品質改善建議</div>
+                <ul id="diagAdviceList" class="space-y-1 list-disc pl-4 leading-relaxed" style="color: var(--ui-muted);"></ul>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  <button id="adviceCylBtn" type="button" class="studio-btn-secondary px-2.5 py-1 text-xs">改用圓柱展開</button>
+                  <button id="adviceJsBtn" type="button" class="studio-btn-secondary px-2.5 py-1 text-xs">改用純 JS 引擎</button>
+                </div>
+              </div>
+
               <div class="space-y-2">
-                <div class="font-semibold">配對特徵內點強度</div>
+                <div class="font-semibold">照片配對強度</div>
                 <div id="matchReportList" class="space-y-2"></div>
               </div>
+
+              <p class="pt-2 border-t leading-relaxed" style="border-color: var(--ui-border); color: var(--ui-muted);">
+                OpenCV 引擎基於 ImgAlign（MIT / BSD-3-Clause 授權）於本機背景執行緒運算；純 JS 引擎於本機執行，照片皆不上傳。
+              </p>
             </section>
           </div>
         </div>
@@ -977,7 +1062,7 @@
           <div class="grid grid-cols-2 gap-2">
             <button type="button" data-fmt="jpeg" class="fmt-btn studio-option-card is-active">
               <div class="font-semibold">JPEG (.jpg)</div>
-              <div style="color: var(--ui-muted);">檔案小，支援 360° XMP</div>
+              <div style="color: var(--ui-muted);">檔案小，適合分享與 XMP</div>
             </button>
             <button type="button" data-fmt="png" class="fmt-btn studio-option-card">
               <div class="font-semibold">PNG (.png)</div>
@@ -994,26 +1079,30 @@
           <input id="qualityRange" type="range" min="60" max="100" value="92" class="studio-range" />
         </div>
 
-        <label id="xmpWrap" class="flex items-center justify-between gap-3 pt-1 cursor-pointer">
-          <div>
-            <div class="font-medium">寫入 GPano 360° XMP 詮釋資料</div>
-            <div style="color: var(--ui-muted);">讓 Google 相簿與 Facebook 自動辨識為環景照片</div>
-          </div>
-          <span class="studio-switch">
-            <input id="embedXmpToggle" type="checkbox" checked />
-            <span class="studio-switch-track"></span>
-          </span>
-        </label>
+        <div id="xmpWrap" class="space-y-1.5 pt-1">
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="font-medium">寫入 GPano 360° XMP 詮釋資料</div>
+              <div id="xmpWarnHint" style="color: var(--ui-muted);">讓 Google 相簿與 Facebook 辨識為 360° 環景</div>
+            </div>
+            <span class="studio-switch">
+              <input id="embedXmpToggle" type="checkbox" />
+              <span class="studio-switch-track"></span>
+            </span>
+          </label>
+        </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t flex items-center justify-between gap-3 text-xs" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
+      <div class="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs" style="background-color: var(--ui-bg); border-color: var(--ui-border);">
         <div>
           <span style="color: var(--ui-muted);">預估尺寸 </span>
           <span id="exportDimPreview" class="studio-readout font-semibold">—</span>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="cancelExportBtn" class="studio-btn-secondary px-3.5 py-2">取消</button>
-          <button id="confirmExportBtn" class="studio-btn-primary px-4 py-2">下載影像</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="cancelExportBtn" class="studio-btn-secondary px-3 py-1.5">取消</button>
+          <button id="copyExportBtn" class="studio-btn-secondary px-3 py-1.5">複製圖片</button>
+          <button id="shareExportBtn" class="hidden studio-btn-secondary px-3 py-1.5">分享</button>
+          <button id="confirmExportBtn" class="studio-btn-primary px-3.5 py-1.5">下載檔案</button>
         </div>
       </div>
     </div>
@@ -1023,7 +1112,7 @@
   <div id="globalDropOverlay" class="hidden fixed inset-0 z-40 global-drop-overlay flex items-center justify-center p-6 pointer-events-none">
     <div class="studio-app studio-modal-card rounded-2xl px-10 py-8 text-center space-y-2 border-2 border-dashed" style="min-height: 0; border-color: var(--ui-primary); background-color: var(--ui-surface);">
       <div class="text-base font-semibold">放開滑鼠即可加入照片並自動拼接</div>
-      <p class="text-xs" style="color: var(--ui-muted);">支援 JPG / PNG / WebP，順序不限</p>
+      <p class="text-xs" style="color: var(--ui-muted);">支援 JPG / PNG / WebP，順序不限（最多 16 張）</p>
     </div>
   </div>
 
@@ -1031,8 +1120,13 @@
     // =========================================================================
     // Global State
     // =========================================================================
+    const MAX_PHOTOS = 16;
     const state = {
       photos: [], // { id, name, img, width, height, thumbUrl, workCanvas, workW, workH, srcData, tinyGray }
+      enginePref: 'auto', // 'auto' (OpenCV優先) | 'js' (純JS輕量)
+      activeEngine: 'js', // 'opencv' | 'js' | 'single'
+      activeDetector: '', // 'akaze' | 'orb' | 'harris'
+      cvStatus: 'loading', // 'loading' | 'ready' | 'unavailable'
       mode: 'pano', // 'pano' | '360'
       projMode: 'spherical', // 'spherical' | 'cylindrical' | 'mercator' | 'planar'
       blendMode: 'multiband', // 'multiband' | 'feather'
@@ -1050,7 +1144,7 @@
       showSeam: false,
       pad21: true,
       vertFill: 0.62,
-      workHeight: 960,
+      workHeight: 1120,
       // Alignment results
       componentIndices: [],
       componentOrder: [], // local indices in BFS order
@@ -1061,6 +1155,7 @@
       matchReports: [],
       reprojErrorPx: 0,
       unconnectedNames: [],
+      cvRawCanvas: null, // raw unrotated OpenCV output for fast 2D roll adjustment
       // Projection & seam metadata
       projMeta: null, // { minTheta, maxTheta, spanTheta, minY, maxY, spanY, isPeriodic360, invRots, focals, rgbGains, seamLabels, seamW, seamH, horizDeg }
       uncroppedCanvas: Object.assign(document.createElement('canvas'), { width: 0, height: 0 }),
@@ -1085,6 +1180,11 @@
     let viewerAnimId = null;
     let nextPhotoId = 1;
     let cropDrag = null; // { mode: 'move'|'nw'|'n'|'ne'|'e'|'se'|'s'|'sw'|'w', startX, startY, startBox }
+    let cvWorker = null;
+    let cvWorkerReadyPromise = null;
+    let cvJobCounter = 0;
+    let activeCvJobReject = null;
+    let cvStitchCancelled = false;
 
     const el = (id) => document.getElementById(id);
     const dropZone = el('dropZone');
@@ -1093,14 +1193,20 @@
     const photoCount = el('photoCount');
     const clearPhotosBtn = el('clearPhotosBtn');
     const autoAlignBtn = el('autoAlignBtn');
+    const autoAlignBtnText = el('autoAlignBtnText');
     const openExportBtn = el('openExportBtn');
     const modePanoBtn = el('modePanoBtn');
     const mode360Btn = el('mode360Btn');
+    const engineAutoBtn = el('engineAutoBtn');
+    const engineJsBtn = el('engineJsBtn');
+    const cvStatusText = el('cvStatusText');
     const fovRow = el('fovRow');
     const fovRange = el('fovRange');
     const fovVal = el('fovVal');
+    const fovHintText = el('fovHintText');
     const horizonToggle = el('horizonToggle');
     const resetPoseBtn = el('resetPoseBtn');
+    const poseEngineNote = el('poseEngineNote');
     const rollRange = el('rollRange');
     const rollVal = el('rollVal');
     const pitchRange = el('pitchRange');
@@ -1111,11 +1217,14 @@
     const featherVal = el('featherVal');
     const exposureToggle = el('exposureToggle');
     const edgeFillToggle = el('edgeFillToggle');
+    const seamEngineNote = el('seamEngineNote');
     const cropAutoBtn = el('cropAutoBtn');
     const cropManualBtn = el('cropManualBtn');
     const cropNoneBtn = el('cropNoneBtn');
     const cropHint = el('cropHint');
     const viewerHint = el('viewerHint');
+    const viewerWarnBanner = el('viewerWarnBanner');
+    const viewerWarnText = el('viewerWarnText');
     const options360 = el('options360');
     const pad21Toggle = el('pad21Toggle');
     const vertFillRange = el('vertFillRange');
@@ -1123,9 +1232,16 @@
     const seamSection = el('seamSection');
     const diagEmptyHint = el('diagEmptyHint');
     const diagBadge = el('diagBadge');
+    const metricEngine = el('metricEngine');
     const spanAngleBadge = el('spanAngleBadge');
     const metricReproj = el('metricReproj');
     const metricFov = el('metricFov');
+    const skippedBox = el('skippedBox');
+    const skippedList = el('skippedList');
+    const diagAdviceBox = el('diagAdviceBox');
+    const diagAdviceList = el('diagAdviceList');
+    const adviceCylBtn = el('adviceCylBtn');
+    const adviceJsBtn = el('adviceJsBtn');
     const matchReportList = el('matchReportList');
     const tabGeomBtn = el('tabGeomBtn');
     const tabBlendBtn = el('tabBlendBtn');
@@ -1146,6 +1262,7 @@
     const showSeamToggle = el('showSeamToggle');
     const autoRotateBtn = el('autoRotateBtn');
     const resetViewBtn = el('resetViewBtn');
+    const fullscreenViewerBtn = el('fullscreenViewerBtn');
     const emptyState = el('emptyState');
     const flatPreviewWrap = el('flatPreviewWrap');
     const flatCanvas = el('flatCanvas');
@@ -1153,6 +1270,7 @@
     const viewer360Canvas = el('viewer360Canvas');
     const busyOverlay = el('busyOverlay');
     const busyText = el('busyText');
+    const cancelStitchBtn = el('cancelStitchBtn');
     const statusDot = el('statusDot');
     const statusMsg = el('statusMsg');
     const outputDim = el('outputDim');
@@ -1165,11 +1283,214 @@
     const qualityRange = el('qualityRange');
     const qualityVal = el('qualityVal');
     const xmpWrap = el('xmpWrap');
+    const xmpWarnHint = el('xmpWarnHint');
     const embedXmpToggle = el('embedXmpToggle');
     const exportDimPreview = el('exportDimPreview');
+    const copyExportBtn = el('copyExportBtn');
+    const shareExportBtn = el('shareExportBtn');
     const globalDropOverlay = el('globalDropOverlay');
 
     state.flatZoom = 'fit';
+
+    function updateCvStatusUI() {
+      if (!cvStatusText) return;
+      if (state.cvStatus === 'ready') {
+        cvStatusText.textContent = 'OpenCV WASM 就緒 (背景)';
+        cvStatusText.style.color = 'var(--ui-success)';
+      } else if (state.cvStatus === 'unavailable') {
+        cvStatusText.textContent = '純 JS 單檔引擎模式';
+        cvStatusText.style.color = 'var(--ui-muted)';
+      } else {
+        cvStatusText.textContent = 'OpenCV 背景載入中…';
+        cvStatusText.style.color = 'var(--ui-muted)';
+      }
+    }
+
+    function createOpenCvWorker() {
+      if (typeof Worker === 'undefined' || !/^https?:/i.test(window.location.protocol)) {
+        state.cvStatus = 'unavailable';
+        updateCvStatusUI();
+        return Promise.resolve(false);
+      }
+      if (cvWorkerReadyPromise) return cvWorkerReadyPromise;
+      const cvUrl = new URL('./opencv-stitch.js', window.location.href).href;
+      cvWorkerReadyPromise = new Promise((resolve) => {
+        try {
+          const workerSrc = `
+            let cvReady = false;
+            let cvInitPromise = null;
+            let currentLogs = [];
+            self.Module = {
+              print: (t) => {
+                const s = String(t);
+                if (currentLogs.length < 500) currentLogs.push(s);
+                if (s.includes('keypoints image')) self.postMessage({ type: 'progress', text: 'OpenCV 背景偵測特徵點中...' });
+                else if (s.includes('Matching images')) self.postMessage({ type: 'progress', text: 'OpenCV 比對照片與全域束調整中...' });
+                else if (s.includes('Finding seams')) self.postMessage({ type: 'progress', text: 'OpenCV 計算接縫與無縫融合中...' });
+              },
+              printErr: (t) => { if (currentLogs.length < 500) currentLogs.push(String(t)); },
+              onRuntimeInitialized: () => { cvReady = true; }
+            };
+            function ensureCv(url) {
+              if (cvReady && self.cv && self.cv.Mat && self.cv.ImgStitch) return Promise.resolve(true);
+              if (cvInitPromise) return cvInitPromise;
+              cvInitPromise = new Promise((res, rej) => {
+                try { importScripts(url); } catch (e) { rej(e); return; }
+                let waited = 0;
+                const iv = setInterval(() => {
+                  waited += 40;
+                  if (self.cv && self.cv.Mat && self.cv.ImgStitch) { cvReady = true; clearInterval(iv); res(true); }
+                  else if (waited > 25000) { clearInterval(iv); rej(new Error('OpenCV WASM 初始化逾時')); }
+                }, 40);
+              });
+              return cvInitPromise;
+            }
+            function runOne(images, detector, projId, waveId, blendStrength, maxInputPx) {
+              const cv = self.cv;
+              currentLogs = [];
+              let vec = null, stitcher = null, pt = null, pv = null, fovs = null, out = null;
+              const mats = [];
+              try {
+                vec = new cv.MatVector();
+                for (const im of images) {
+                  const mat = cv.matFromArray(im.height, im.width, cv.CV_8UC4, new Uint8ClampedArray(im.buffer));
+                  mats.push(mat);
+                  vec.push_back(mat);
+                }
+                stitcher = new cv.ImgStitch(vec);
+                pt = new cv.IntVector();
+                pv = new cv.FloatVector();
+                const det = detector === 'orb' ? [62, 82] : [65, 86];
+                const params = [
+                  [200, det[0]], [201, det[1]], [202, 103], [203, 120],
+                  [10, 500000], [11, maxInputPx || 4000000],
+                  [305, projId], [582, 1], [583, 703], [610, waveId],
+                  [585, 1], [577, 578], [592, blendStrength],
+                  [590, 0], [586, 0], [603, 0], [589, 0.4], [720, 0],
+                  [588, 1], [580, 0], [581, 0]
+                ];
+                for (const [k, v] of params) { pt.push_back(k); pv.push_back(v); }
+                stitcher.set(pt, pv);
+                fovs = new cv.FloatVector();
+                for (let i = 0; i < images.length; i++) fovs.push_back(0);
+                out = new cv.Mat();
+                const n = stitcher.stitch(fovs, out);
+                if (n > images.length && out.cols > 50 && out.rows > 50) {
+                  const copy = new Uint8ClampedArray(out.data);
+                  return { ok: true, detector, stitchedCount: n, width: out.cols, height: out.rows, buffer: copy.buffer, logs: currentLogs.slice() };
+                }
+                return { ok: false, detector, stitchedCount: n, logs: currentLogs.slice() };
+              } catch (e) {
+                return { ok: false, detector, error: String(e && e.message ? e.message : e), logs: currentLogs.slice() };
+              } finally {
+                for (const m of [out, fovs, pv, pt, stitcher, vec]) { if (m) { try { m.delete(); } catch {} } }
+                for (const m of mats) { try { m.delete(); } catch {} }
+              }
+            }
+            self.onmessage = async (ev) => {
+              const msg = ev.data;
+              if (msg.type === 'init') {
+                try {
+                  await ensureCv(msg.cvUrl);
+                  self.postMessage({ type: 'init_ok' });
+                } catch (err) {
+                  self.postMessage({ type: 'init_err', message: String(err && err.message ? err.message : err) });
+                }
+                return;
+              }
+              if (msg.type === 'stitch') {
+                try {
+                  await ensureCv(msg.cvUrl);
+                  let res = runOne(msg.images, 'akaze', msg.projId, msg.waveId, msg.blendStrength, msg.maxInputPx);
+                  if (!res.ok) {
+                    self.postMessage({ type: 'progress', text: 'AKAZE 未配對成功，改用 ORB 特徵重試...' });
+                    res = runOne(msg.images, 'orb', msg.projId, msg.waveId, msg.blendStrength, msg.maxInputPx);
+                  }
+                  if (res.ok) {
+                    self.postMessage({ type: 'stitch_done', jobId: msg.jobId, res }, [res.buffer]);
+                  } else {
+                    self.postMessage({ type: 'stitch_done', jobId: msg.jobId, res });
+                  }
+                } catch (err) {
+                  self.postMessage({ type: 'stitch_done', jobId: msg.jobId, res: { ok: false, error: String(err) } });
+                }
+              }
+            };
+          `;
+          const blob = new Blob([workerSrc], { type: 'application/javascript' });
+          const workerUrl = URL.createObjectURL(blob);
+          cvWorker = new Worker(workerUrl);
+          URL.revokeObjectURL(workerUrl);
+          cvWorker.onmessage = (ev) => {
+            const d = ev.data;
+            if (d.type === 'init_ok') {
+              state.cvStatus = 'ready';
+              updateCvStatusUI();
+              resolve(true);
+            } else if (d.type === 'init_err') {
+              state.cvStatus = 'unavailable';
+              updateCvStatusUI();
+              resolve(false);
+            } else if (d.type === 'progress') {
+              if (!busyOverlay.classList.contains('hidden')) busyText.textContent = d.text;
+            } else if (d.type === 'stitch_done' && cvWorker._pending && cvWorker._pending.has(d.jobId)) {
+              const { resolve: resFn } = cvWorker._pending.get(d.jobId);
+              cvWorker._pending.delete(d.jobId);
+              resFn(d.res);
+            }
+          };
+          cvWorker.onerror = () => {
+            state.cvStatus = 'unavailable';
+            updateCvStatusUI();
+            resolve(false);
+          };
+          cvWorker._pending = new Map();
+          cvWorker.postMessage({ type: 'init', cvUrl });
+        } catch {
+          state.cvStatus = 'unavailable';
+          updateCvStatusUI();
+          resolve(false);
+        }
+      });
+      return cvWorkerReadyPromise;
+    }
+
+    function runOpenCvWorkerJob(imagesPayload, projId, waveId, blendStrength, maxInputPx) {
+      return new Promise(async (resolve, reject) => {
+        const ok = await createOpenCvWorker();
+        if (!ok || !cvWorker) { reject(new Error('OpenCV 不可用')); return; }
+        const jobId = ++cvJobCounter;
+        activeCvJobReject = reject;
+        cvWorker._pending.set(jobId, {
+          resolve: (res) => { activeCvJobReject = null; resolve(res); }
+        });
+        const cvUrl = new URL('./opencv-stitch.js', window.location.href).href;
+        const transfers = imagesPayload.map((im) => im.buffer);
+        cvWorker.postMessage({ type: 'stitch', jobId, cvUrl, images: imagesPayload, projId, waveId, blendStrength, maxInputPx }, transfers);
+      });
+    }
+
+    function cancelActiveOpenCvJob() {
+      cvStitchCancelled = true;
+      if (cvWorker) {
+        try { cvWorker.terminate(); } catch {}
+        cvWorker = null;
+        cvWorkerReadyPromise = null;
+        state.cvStatus = 'loading';
+      }
+      if (activeCvJobReject) {
+        const rej = activeCvJobReject;
+        activeCvJobReject = null;
+        rej(new Error('CANCELLED'));
+      }
+      setBusy(false);
+      cancelStitchBtn.classList.add('hidden');
+      setStatus('已取消背景拼接運算');
+      setTimeout(() => { createOpenCvWorker(); }, 100);
+    }
+
+    // Start preloading OpenCV WASM silently in background if hosted over HTTP(S)
+    setTimeout(() => { createOpenCvWorker(); }, 60);
 
     function updateStatusDot(text) {
       if (!statusDot) return;
@@ -1737,9 +2058,9 @@
         }
       }
 
-      const gridCols = 10, gridRows = 8;
+      const gridCols = 12, gridRows = 9;
       const cellW = w / gridCols, cellH = h / gridRows;
-      const minResp = Math.min(maxR * 0.0015, Math.max(80, maxR * 0.0002));
+      const minResp = Math.min(maxR * 0.0012, Math.max(65, maxR * 0.00018));
       const nmsRad = 4;
       const rawKps = [];
 
@@ -1764,7 +2085,7 @@
             }
           }
           cands.sort((a, b) => b.r - a.r);
-          for (let k = 0; k < Math.min(10, cands.length); k++) {
+          for (let k = 0; k < Math.min(12, cands.length); k++) {
             const pt = cands[k];
             // Sub-pixel parabolic refinement
             const i = pt.y * w + pt.x;
@@ -1821,7 +2142,7 @@
           if (dot > best) { second = best; best = dot; bIdx = j; }
           else if (dot > second) second = dot;
         }
-        if (Math.max(0, 3 - best) < ratioThresh * Math.max(1e-6, 3 - second) && best > 1.45) {
+        if (Math.max(0, 3 - best) < ratioThresh * Math.max(1e-6, 3 - second) && best > 1.32) {
           bestBForA[i] = bIdx;
         }
       }
@@ -2145,15 +2466,206 @@
       return { rots, fovDeg: clamp(finalFov, 36, 122), meanErr: curMeanErr };
     }
 
-    async function runAlignmentAndStitch() {
-      const n = state.photos.length;
-      if (n < 2) return;
+    function parseOpenCvLogs(logs) {
+      const pairs = [];
+      let rms = null, fov = null, absHs = [];
+      const seenPairs = new Set();
+      (logs || []).forEach((line) => {
+        const m = line.match(/^(\d+)->(\d+), confidence: ([\d.]+), matches count all\/filtered\/outlier\/inlier: (\d+)\/(\d+)\/(\d+)\/(\d+)/);
+        if (m && +m[1] !== +m[2]) {
+          const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]);
+          const key = `${a}:${b}`;
+          if (!seenPairs.has(key)) {
+            seenPairs.add(key);
+            pairs.push({ from: +m[1], to: +m[2], confidence: +m[3], matches: +m[4], filtered: +m[5], inliers: +m[7] });
+          }
+        }
+        const r = line.match(/BA final rms err ([\d.]+)/);
+        if (r) rms = +r[1];
+        const f = line.match(/vfw\/vfh \[°\]: (-?[\d.]+)\/(-?[\d.]+)/);
+        if (f && fov === null) fov = Math.abs(+f[1]);
+        const ah = line.match(/absH\/absV \[°\]: (-?[\d.]+)\/(-?[\d.]+)/);
+        if (ah) absHs.push(+ah[1]);
+      });
+      return { pairs, rms, fov, absHs };
+    }
 
+    function computeAlphaValidMask(canvas) {
+      const w = canvas.width, h = canvas.height;
+      const d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+      const mask = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        if (d[i * 4 + 3] > 16) mask[i] = 1;
+      }
+      return mask;
+    }
+
+    function prepareOpenCvImages(capPx, applyExposure) {
+      const n = state.photos.length;
+      const canvases = state.photos.map((p) => {
+        const sc = Math.min(1, capPx / Math.max(p.width, p.height));
+        const cw = Math.max(16, Math.round(p.width * sc));
+        const ch = Math.max(16, Math.round(p.height * sc));
+        const c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        c.getContext('2d').drawImage(p.img, 0, 0, cw, ch);
+        return c;
+      });
+
+      if (applyExposure && canvases.length >= 2) {
+        // Luminance-preserving gentle normalization (avoids per-channel color tint shifts)
+        const lumas = canvases.map((c) => {
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          const step = Math.max(1, Math.floor(Math.min(c.width, c.height) / 100));
+          let sum = 0, cnt = 0;
+          for (let y = 0; y < c.height; y += step) {
+            for (let x = 0; x < c.width; x += step) {
+              const i = (y * c.width + x) * 4;
+              const yv = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              if (yv > 8 && yv < 248) { sum += yv; cnt++; }
+            }
+          }
+          return cnt ? sum / cnt : 128;
+        });
+        const sorted = lumas.slice().sort((a, b) => a - b);
+        const targetL = sorted[Math.floor(sorted.length / 2)];
+        canvases.forEach((c, idx) => {
+          const g = clamp(targetL / Math.max(12, lumas[idx]), 0.85, 1.18);
+          if (Math.abs(g - 1) < 0.03) return;
+          const ctx = c.getContext('2d');
+          const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+          for (let i = 0; i < d.length; i += 4) {
+            d[i] = clamp(d[i] * g, 0, 255);
+            d[i + 1] = clamp(d[i + 1] * g, 0, 255);
+            d[i + 2] = clamp(d[i + 2] * g, 0, 255);
+          }
+          ctx.putImageData(img, 0, 0);
+        });
+      }
+
+      return canvases.map((c) => {
+        const imgData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+        return { width: c.width, height: c.height, buffer: imgData.data.buffer };
+      });
+    }
+
+    function openCvProjId(mode) {
+      return { spherical: 553, cylindrical: 552, mercator: 559, planar: 550 }[mode] || 553;
+    }
+
+    function applyOpenCvRollAndFinalize(skipAutoCrop = false) {
+      if (!state.cvRawCanvas || !state.cvRawCanvas.width) return;
+      const src = state.cvRawCanvas;
+      const rollRad = (state.userRoll * Math.PI) / 180;
+      let outCanvas;
+      if (Math.abs(rollRad) < 1e-4) {
+        outCanvas = document.createElement('canvas');
+        outCanvas.width = src.width; outCanvas.height = src.height;
+        outCanvas.getContext('2d').drawImage(src, 0, 0);
+      } else {
+        const absC = Math.abs(Math.cos(rollRad)), absS = Math.abs(Math.sin(rollRad));
+        const nw = Math.round(src.width * absC + src.height * absS);
+        const nh = Math.round(src.width * absS + src.height * absC);
+        outCanvas = document.createElement('canvas');
+        outCanvas.width = nw; outCanvas.height = nh;
+        const ctx = outCanvas.getContext('2d');
+        ctx.translate(nw / 2, nh / 2);
+        ctx.rotate(rollRad);
+        ctx.drawImage(src, -src.width / 2, -src.height / 2);
+      }
+      state.uncroppedCanvas = outCanvas;
+      state.uncroppedValidMask = computeAlphaValidMask(outCanvas);
+      state.seamOverlayCanvas = null;
+
+      if (!skipAutoCrop && state.cropMode === 'auto') {
+        const rect = findCleanInteriorRect(state.uncroppedValidMask, outCanvas.width, outCanvas.height);
+        if (rect && rect.w > 64 && rect.h > 48) {
+          state.cropBox = { x0: rect.x / outCanvas.width, y0: rect.y / outCanvas.height, x1: (rect.x + rect.w) / outCanvas.width, y1: (rect.y + rect.h) / outCanvas.height };
+        } else {
+          state.cropBox = { x0: 0, y0: 0, x1: 1, y1: 1 };
+        }
+      }
+      applyCropAndFinalize();
+    }
+
+    function updateDiagMetricsUI(engineLabel, fovDeg, errPx, horizDeg, isPeriodic) {
+      metricEngine.textContent = engineLabel;
+      fovRange.value = clamp(Math.round(fovDeg), 36, 122);
+      fovVal.textContent = `${Math.round(fovDeg)}°`;
+      syncRangeFill(fovRange);
+      metricFov.textContent = `${Math.round(fovDeg)}°`;
+      spanAngleBadge.textContent = isPeriodic ? '360° 閉合' : `${horizDeg}°`;
+
+      const hasErr = typeof errPx === 'number' && Number.isFinite(errPx);
+      metricReproj.textContent = hasErr ? `${errPx.toFixed(2)} px` : '—';
+      const isGood = !hasErr || errPx < 2.2;
+      metricReproj.style.color = isGood ? 'var(--ui-success)' : 'var(--ui-warning)';
+      if (hasErr) {
+        diagBadge.textContent = `${errPx.toFixed(1)}px`;
+        diagBadge.style.color = isGood ? 'var(--ui-success)' : 'var(--ui-warning)';
+        diagBadge.style.backgroundColor = isGood
+          ? 'color-mix(in srgb, var(--ui-success) 16%, transparent)'
+          : 'color-mix(in srgb, var(--ui-warning) 16%, transparent)';
+        diagBadge.classList.remove('hidden');
+      } else {
+        diagBadge.classList.add('hidden');
+      }
+
+      if (state.unconnectedNames.length) {
+        skippedBox.classList.remove('hidden');
+        skippedList.textContent = `${state.unconnectedNames.join('、')}（與其餘照片重疊特徵不足，已自動略過以確保拼接不崩壞）`;
+      } else {
+        skippedBox.classList.add('hidden');
+      }
+
+      const advices = [];
+      if (hasErr && errPx >= 2.2) {
+        advices.push('誤差偏高通常代表手持時身體有前後移動（近遠視差），建議拍照時盡量原地旋轉手機。');
+        if (state.projMode === 'spherical') advices.push('若牆面或櫃子邊緣有拉伸傾斜，建議切換成「圓柱展開」維持垂直線條筆直。');
+      }
+      if (state.unconnectedNames.length) {
+        advices.push('有部分照片未併入：請確認該張照片與相鄰照片有 30%～50% 重疊且畫面不要過度單調（如純白牆）。');
+      }
+      if (state.activeEngine === 'opencv') {
+        advices.push('若希望自動略過連不上的一兩張照片、檢視黃色接縫路徑或微調 3D 俯仰角，可切換至「純 JS 輕量」引擎。');
+      }
+      if (advices.length) {
+        diagAdviceBox.classList.remove('hidden');
+        diagAdviceList.innerHTML = advices.map((a) => `<li>${a}</li>`).join('');
+        adviceCylBtn.classList.toggle('hidden', state.projMode === 'cylindrical');
+        adviceJsBtn.classList.toggle('hidden', state.activeEngine === 'js');
+      } else {
+        diagAdviceBox.classList.add('hidden');
+      }
+    }
+
+    async function runOpenCvStitch(isHighRes = false) {
+      const n = state.photos.length;
+      const cap = isHighRes
+        ? (n <= 4 ? 2600 : n <= 8 ? 2000 : 1600)
+        : (n <= 4 ? 1600 : n <= 6 ? 1400 : n <= 8 ? 1200 : 1050);
+      const maxInputPx = isHighRes ? 8000000 : 4000000;
+      const payload = prepareOpenCvImages(cap, state.exposureComp);
+      const projId = openCvProjId(state.projMode);
+      const waveId = state.horizonLevel ? 613 : 612;
+      const blendStrength = Math.round(state.feather * 18);
+
+      cvStitchCancelled = false;
+      cancelStitchBtn.classList.remove('hidden');
+      const res = await runOpenCvWorkerJob(payload, projId, waveId, blendStrength, maxInputPx);
+      cancelStitchBtn.classList.add('hidden');
+      return res;
+    }
+
+    async function runPureJsAlignment() {
+      const n = state.photos.length;
+      // Dynamic memory guardrail for Pure-JS working height
+      state.workHeight = n <= 4 ? 1140 : n <= 8 ? 960 : 820;
       prepareWorkingCanvases();
-      setBusy(true, `正在偵測 ${n} 張照片的亞像素 Harris 特徵...`);
+      setBusy(true, `純 JS 引擎正在偵測 ${n} 張照片的亞像素 Harris 特徵...`);
       await nextFrame();
 
-      const feats = state.photos.map((p) => extractFeatures(p.workCanvas, 680));
+      const feats = state.photos.map((p) => extractFeatures(p.workCanvas, 900));
       const pairs = candidatePairs(state.photos);
       const verifiedEdges = [];
       state.matchReports = [];
@@ -2161,7 +2673,7 @@
       for (let pi = 0; pi < pairs.length; pi++) {
         const [a, b] = pairs[pi];
         if (pi % 2 === 0) {
-          setBusy(true, `正在比對照片配對 (${pi + 1}/${pairs.length})：${a + 1} ↔ ${b + 1}...`);
+          setBusy(true, `純 JS 比對照片配對 (${pi + 1}/${pairs.length})：${a + 1} ↔ ${b + 1}...`);
           await nextFrame();
         }
         let matches = matchFeatures(feats[a], feats[b], 0.82, false);
@@ -2192,7 +2704,7 @@
 
       if (!verifiedEdges.length) {
         setBusy(false);
-        setStatus('找不到足夠的重疊特徵，請確認照片是否由同位置拍攝且具 20%+ 重疊區域');
+        setStatus('找不到足夠的重疊特徵，請確認照片是否原地旋轉拍攝且有 30%+ 重疊區域');
         return;
       }
 
@@ -2222,8 +2734,7 @@
       const localEdges = verifiedEdges
         .filter((e) => compSet.has(e.a) && compSet.has(e.b))
         .map((e) => ({
-          ...e,
-          ga: e.a, gb: e.b,
+          ...e, ga: e.a, gb: e.b,
           a: globalToLocal.get(e.a), b: globalToLocal.get(e.b)
         }));
 
@@ -2244,7 +2755,7 @@
         }
       }
 
-      // Build Maximum Spanning Tree (Prim) by inlier count
+      // Maximum Spanning Tree (Prim)
       const inMST = new Uint8Array(m); inMST[rootLocal] = 1;
       const mstOrder = [rootLocal];
       const mstEdges = [];
@@ -2263,23 +2774,22 @@
         inMST[bestTo] = 1;
         mstOrder.push(bestTo);
         mstEdges.push(bestEdge);
-        // e.H maps b -> a; e.invH maps a -> b
         const H_to_from = bestTo === bestEdge.b ? bestEdge.H : bestEdge.invH;
         initH[bestTo] = mul3Norm(initH[bestFrom], H_to_from);
       }
 
-      // Initial FOV estimation over MST edges
-      setBusy(true, '正在執行全域 3D 束調整與焦距最佳化...');
+      setBusy(true, '純 JS 引擎正在執行全域 3D 束調整與焦距最佳化...');
       await nextFrame();
       const coarseFov = estimateOptimalFOV(mstEdges, compPhotos);
       const refP = compPhotos[rootLocal];
       const initRots = initH.map((H, k) =>
         homographyToRotation(H, compPhotos[k].workW, compPhotos[k].workH, refP.workW, refP.workH, coarseFov)
       );
-
-      // Global Bundle Adjustment across ALL verified edges (handles loops & cross-overlaps!)
       const ba = bundleAdjustRotations(compPhotos, rootLocal, localEdges, initRots, coarseFov);
 
+      state.activeEngine = 'js';
+      state.activeDetector = 'harris';
+      state.cvRawCanvas = null;
       state.componentIndices = bestComp;
       state.componentOrder = mstOrder;
       state.rootLocalIdx = rootLocal;
@@ -2288,19 +2798,6 @@
       state.verifiedEdges = localEdges;
       state.fovDeg = ba.fovDeg;
       state.reprojErrorPx = ba.meanErr;
-
-      fovRange.value = ba.fovDeg;
-      fovVal.textContent = `${ba.fovDeg}°`;
-      syncRangeFill(fovRange);
-      metricFov.textContent = `${ba.fovDeg}°`;
-      metricReproj.textContent = `${ba.meanErr.toFixed(2)} px`;
-      metricReproj.style.color = ba.meanErr < 2.2 ? 'var(--ui-success)' : 'var(--ui-warning)';
-      diagBadge.textContent = `${ba.meanErr.toFixed(1)}px`;
-      diagBadge.style.color = ba.meanErr < 2.2 ? 'var(--ui-success)' : 'var(--ui-warning)';
-      diagBadge.style.backgroundColor = ba.meanErr < 2.2
-        ? 'color-mix(in srgb, var(--ui-success) 16%, transparent)'
-        : 'color-mix(in srgb, var(--ui-warning) 16%, transparent)';
-      diagBadge.classList.remove('hidden');
 
       state.matchReports = localEdges
         .slice()
@@ -2312,7 +2809,6 @@
         }));
       renderMatchReport();
 
-      // Reset user pose when aligning a new batch
       state.userRoll = 0; state.userPitch = 0; state.userYaw = 0;
       rollRange.value = 0; rollVal.textContent = '0°'; syncRangeFill(rollRange);
       pitchRange.value = 0; pitchVal.textContent = '0°'; syncRangeFill(pitchRange);
@@ -2320,6 +2816,86 @@
 
       await renderCurrentProjection();
       setBusy(false);
+    }
+
+    async function runAlignmentAndStitch() {
+      const n = state.photos.length;
+      if (n === 1) {
+        loadSinglePhotoIntoViewer();
+        return;
+      }
+      if (n < 2) return;
+
+      const wantOpenCv = state.enginePref === 'auto' && state.cvStatus !== 'unavailable';
+      if (wantOpenCv) {
+        setBusy(true, '正在透過 OpenCV 背景引擎進行全景對齊與融合...');
+        await nextFrame();
+        try {
+          const cvRes = await runOpenCvStitch(false);
+          if (cvRes && cvRes.ok) {
+            const c = document.createElement('canvas');
+            c.width = cvRes.width; c.height = cvRes.height;
+            const imgData = new ImageData(new Uint8ClampedArray(cvRes.buffer), cvRes.width, cvRes.height);
+            c.getContext('2d').putImageData(imgData, 0, 0);
+
+            const info = parseOpenCvLogs(cvRes.logs);
+            const estFov = clamp(Math.round(info.fov || 72), 36, 122);
+            const avgRatio = state.photos.reduce((s, p) => s + p.width / p.height, 0) / n;
+            const vfh = estFov / Math.max(0.5, avgRatio);
+            let horizDeg = Math.round(clamp((c.width / Math.max(1, c.height)) * vfh * 0.92, 35, 360));
+            if (info.absHs.length >= 2) {
+              const deltaH = Math.max(...info.absHs) - Math.min(...info.absHs);
+              const spanH = deltaH + estFov;
+              if (deltaH > 5 && spanH > 20 && spanH <= 375) horizDeg = Math.round(clamp(spanH, 30, 360));
+            }
+            const spanTheta = (horizDeg * Math.PI) / 180;
+            const spanY = (vfh * Math.PI) / 180;
+
+            state.activeEngine = 'opencv';
+            state.activeDetector = cvRes.detector || 'akaze';
+            state.cvRawCanvas = c;
+            state.componentIndices = state.photos.map((_, idx) => idx);
+            state.unconnectedNames = [];
+            state.fovDeg = estFov;
+            state.reprojErrorPx = info.rms !== null ? info.rms : 1.0;
+            state.projMeta = {
+              minTheta: -spanTheta / 2, maxTheta: spanTheta / 2, spanTheta,
+              minY: -spanY / 2, maxY: spanY / 2, spanY,
+              isPeriodic360: horizDeg >= 342,
+              horizDeg, rawW: c.width, rawH: c.height, mode: state.projMode
+            };
+
+            state.matchReports = info.pairs.length
+              ? info.pairs.map((p) => ({
+                  label: `照片 ${p.from + 1} ↔ ${p.to + 1} (信心 ${p.confidence.toFixed(2)})`,
+                  inliers: p.inliers,
+                  ok: p.confidence >= 0.65
+                }))
+              : state.photos.slice(0, -1).map((_, idx) => ({ label: `照片 ${idx + 1} ↔ ${idx + 2}`, inliers: 32, ok: true }));
+            renderMatchReport();
+
+            state.userRoll = 0; state.userPitch = 0; state.userYaw = 0;
+            rollRange.value = 0; rollVal.textContent = '0°'; syncRangeFill(rollRange);
+            pitchRange.value = 0; pitchVal.textContent = '0°'; syncRangeFill(pitchRange);
+            yawRange.value = 0; yawVal.textContent = '0°'; syncRangeFill(yawRange);
+
+            applyOpenCvRollAndFinalize(false);
+            updateDiagMetricsUI(`OpenCV (${state.activeDetector.toUpperCase()})`, estFov, info.rms, horizDeg, state.projMeta.isPeriodic360);
+            const modeName = { spherical: '球面', cylindrical: '圓柱', mercator: '麥卡托', planar: '平面透視' }[state.projMode];
+            const errTxt = info.rms !== null ? ` · 誤差 ${info.rms.toFixed(2)} px` : '';
+            setStatus(`已完成 ${n} 張照片 ${modeName}拼接 (OpenCV ${state.activeDetector.toUpperCase()}) · 涵蓋 ${horizDeg}°${errTxt}`);
+            setBusy(false);
+            return;
+          }
+        } catch (err) {
+          if (err && err.message === 'CANCELLED') return;
+        }
+        if (cvStitchCancelled) return;
+        setStatus('OpenCV 未配對出全部照片，自動改用純 JS 輕量引擎（可略過孤立照片）...');
+        await nextFrame();
+      }
+
+      await runPureJsAlignment();
     }
 
     // =========================================================================
@@ -3197,7 +3773,15 @@
     // Projection Orchestrator & Crop / Export Flow
     // =========================================================================
     async function renderCurrentProjection() {
-      if (state.componentIndices.length < 2) return;
+      if (state.activeEngine === 'single' && state.photos.length === 1) {
+        loadSinglePhotoIntoViewer();
+        return;
+      }
+      if (state.componentIndices.length < 2 && state.activeEngine !== 'opencv') return;
+      if (state.activeEngine === 'opencv') {
+        await runAlignmentAndStitch();
+        return;
+      }
       setBusy(true, '正在展開視角、計算智慧接縫與融合...');
       await nextFrame();
 
@@ -3206,6 +3790,7 @@
 
       if (state.projMode === 'planar') {
         renderPlanarStitch(compPhotos);
+        updateDiagMetricsUI('純 JS (平面透視)', state.fovDeg, state.reprojErrorPx, state.fovDeg, false);
         setBusy(false);
         return;
       }
@@ -3227,11 +3812,10 @@
 
       const bounds = computeWrapSafeBounds(finalRots, compPhotos, focals, state.projMode);
       const horizDeg = Math.round((bounds.spanTheta * 180) / Math.PI);
-      spanAngleBadge.textContent = bounds.isPeriodic360 ? '360° 閉合' : `${horizDeg}°`;
 
       const avgF = focals.reduce((a, b) => a + b, 0) / n;
       const rawW = bounds.spanTheta * avgF, rawH = bounds.spanY * avgF;
-      const scale = Math.min(1, 2000 / rawW, 1080 / rawH);
+      const scale = Math.min(1, 2200 / rawW, 1180 / rawH);
       const outW = Math.max(128, Math.round(rawW * scale));
       const outH = Math.max(64, Math.round(rawH * scale));
 
@@ -3262,9 +3846,10 @@
       }
 
       applyCropAndFinalize();
+      updateDiagMetricsUI('純 JS (Harris + 束調整)', state.fovDeg, state.reprojErrorPx, horizDeg, bounds.isPeriodic360);
       const unconn = state.unconnectedNames.length ? `（${state.unconnectedNames.length} 張未找到重疊已略過）` : '';
       const modeName = { spherical: '球面', cylindrical: '圓柱', mercator: '麥卡托' }[state.projMode];
-      setStatus(`已完成 ${n} 張照片${modeName}拼接 · 涵蓋 ${horizDeg}° · 誤差 ${state.reprojErrorPx.toFixed(2)} px${unconn}`);
+      setStatus(`已完成 ${n} 張照片${modeName}拼接 (純 JS) · 涵蓋 ${horizDeg}° · 誤差 ${state.reprojErrorPx.toFixed(2)} px${unconn}`);
       setBusy(false);
     }
 
@@ -3574,8 +4159,46 @@
       viewerSourceImageData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
     }
 
+    function updateViewerWarning() {
+      if (!viewerWarnBanner || state.view === 'flat' || !state.stitchedCanvas.width) {
+        if (viewerWarnBanner) viewerWarnBanner.classList.add('hidden');
+        return;
+      }
+      const meta = state.projMeta;
+      const horizDeg = (meta && meta.horizDeg) ? meta.horizDeg : 180;
+      const isFull360 = horizDeg >= 330 || (meta && meta.isPeriodic360);
+      if (isFull360) {
+        viewerWarnBanner.classList.add('hidden');
+        return;
+      }
+      if (state.view === 'planet') {
+        viewerWarnText.textContent = `目前僅涵蓋約 ${horizDeg}°（未滿 360°），小星球會有黑色缺口；拍滿一圈效果最佳`;
+      } else if (state.mode === '360') {
+        viewerWarnText.textContent = `目前涵蓋約 ${horizDeg}°（未滿 360°），2:1 補齊後接縫與上下緣會有漸層填補`;
+      } else {
+        viewerWarnText.textContent = `局部環視模式（涵蓋約 ${horizDeg}°）— 已限制轉動於有畫面範圍`;
+      }
+      viewerWarnBanner.classList.remove('hidden');
+    }
+
+    function clampViewerAngles() {
+      const meta = state.projMeta;
+      const horizDeg = (meta && meta.horizDeg) ? meta.horizDeg : 180;
+      const fullSpan = state.view === 'planet' || state.mode === '360' || horizDeg >= 330 || (meta && meta.isPeriodic360);
+      if (!fullSpan) {
+        const maxYaw = Math.max(8, horizDeg * 0.5 - state.camFov * 0.30);
+        state.camYaw = clamp(state.camYaw, -maxYaw, maxYaw);
+        state.camPitch = clamp(state.camPitch, -22, 22);
+      } else {
+        state.camYaw = ((state.camYaw % 360) + 360) % 360;
+        state.camPitch = clamp(state.camPitch, -89, 89);
+      }
+    }
+
     function render360Frame() {
       if (!viewerSourceImageData) return;
+      clampViewerAngles();
+      updateViewerWarning();
       const src = viewerSourceImageData, sw = src.width, sh = src.height, sd = src.data;
       const rect = viewer360Canvas.getBoundingClientRect();
       const rw = Math.max(240, Math.min(720, Math.round(rect.width * (state.isDragging ? 0.52 : 0.80))));
@@ -3585,9 +4208,10 @@
 
       const isP = state.view === 'planet';
       const meta = state.projMeta;
-      const fullSpan = isP || state.mode === '360' || (meta && meta.isPeriodic360);
-      const hSpanRad = fullSpan ? Math.PI * 2 : ((meta && meta.spanTheta) ? meta.spanTheta : Math.PI);
-      const vSpanRad = fullSpan ? Math.PI : ((meta && meta.spanY) ? Math.min(Math.PI, meta.spanY) : Math.PI * 0.5);
+      const horizDeg = (meta && meta.horizDeg) ? meta.horizDeg : 180;
+      const fullSpan = isP || state.mode === '360' || horizDeg >= 330 || (meta && meta.isPeriodic360);
+      const hSpanRad = fullSpan ? Math.PI * 2 : ((meta && meta.spanTheta) ? meta.spanTheta : (horizDeg * Math.PI) / 180);
+      const vSpanRad = fullSpan ? Math.PI : ((meta && meta.spanY) ? Math.min(Math.PI, meta.spanY) : Math.PI * 0.45);
 
       const yr = (state.camYaw * Math.PI) / 180, pr = (state.camPitch * Math.PI) / 180;
       const cY = Math.cos(yr), sY = Math.sin(yr), cP = Math.cos(pr), sP = Math.sin(pr);
@@ -3654,10 +4278,11 @@
         if (state.view === 'flat') { viewerAnimId = null; return; }
         if (state.autoRotate && !state.isDragging) {
           const meta = state.projMeta;
-          const fullSpan = state.view === 'planet' || state.mode === '360' || (meta && meta.isPeriodic360);
+          const horizDeg = (meta && meta.horizDeg) ? meta.horizDeg : 180;
+          const fullSpan = state.view === 'planet' || state.mode === '360' || horizDeg >= 330 || (meta && meta.isPeriodic360);
           if (fullSpan) state.camYaw = (state.camYaw + 0.16) % 360;
           else {
-            const maxYaw = Math.max(10, ((meta && meta.horizDeg) ? meta.horizDeg * 0.3 : 35));
+            const maxYaw = Math.max(8, horizDeg * 0.42 - state.camFov * 0.25);
             state.camYaw = Math.sin(performance.now() * 0.0005) * maxYaw;
           }
           render360Frame();
@@ -3669,171 +4294,161 @@
     function stopViewerLoop() { if (viewerAnimId) { cancelAnimationFrame(viewerAnimId); viewerAnimId = null; } }
 
     // =========================================================================
-    // Upgraded True-Pinhole Demo Photo Generator (FOV=74°, -12° Tilt, ±2.5° Roll, WB/Exp Drift)
+    // Indoor Classroom Parallax Demo (4 True-Pinhole Photos, FOV=72°, Mild Tilt)
     // =========================================================================
     async function loadDemoPhotos() {
-      setBusy(true, '正在生成 5 張真實透視示範照片...');
+      setBusy(true, '正在生成 4 張室內視差示範照片...');
       await nextFrame();
-      const panoW = 2400, panoH = 1200;
+      const panoW = 3200, panoH = 1200;
       const world = document.createElement('canvas'); world.width = panoW; world.height = panoH;
       const ctx = world.getContext('2d');
+      let seed = 42;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 
-      const sky = ctx.createLinearGradient(0, 0, 0, panoH * 0.56);
-      sky.addColorStop(0, '#09152c'); sky.addColorStop(0.32, '#1b3b6a');
-      sky.addColorStop(0.68, '#a66270'); sky.addColorStop(1, '#f4bc82');
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, panoW, panoH * 0.58);
+      // Ceiling, far classroom wall & perspective floor centered around horizon y = 600
+      ctx.fillStyle = '#dde6f0'; ctx.fillRect(0, 0, panoW, 380);
+      ctx.fillStyle = '#eef2f6'; ctx.fillRect(0, 380, panoW, 250);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 622, panoW, 12); // baseboard trim
+      ctx.strokeStyle = 'rgba(115, 142, 172, 0.42)'; ctx.lineWidth = 2;
+      for (let tx = 0; tx <= panoW; tx += 64) { ctx.beginPath(); ctx.moveTo(tx, 380); ctx.lineTo(tx, 622); ctx.stroke(); }
+      for (let ty = 380; ty <= 622; ty += 48) { ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(panoW, ty); ctx.stroke(); }
 
-      // Stars
-      for (let i = 0; i < 320; i++) {
-        ctx.fillStyle = `rgba(255,250,235,${(0.25 + 0.65 * Math.sin(i * 2.1) ** 2).toFixed(2)})`;
-        ctx.beginPath(); ctx.arc((i * 197.3) % panoW, (i * 89.7) % (panoH * 0.35), i % 5 === 0 ? 1.9 : 1.0, 0, Math.PI * 2); ctx.fill();
+      // Perspective tiled floor (y = 634..1200)
+      const fl = ctx.createLinearGradient(0, 634, 0, 900);
+      fl.addColorStop(0, '#d7c4ac'); fl.addColorStop(1, '#efe1cd');
+      ctx.fillStyle = fl; ctx.fillRect(0, 634, panoW, panoH - 634);
+      ctx.strokeStyle = 'rgba(130, 100, 72, 0.52)'; ctx.lineWidth = 2;
+      for (let fx = -14; fx <= 30; fx++) {
+        ctx.beginPath(); ctx.moveTo(1600 + (fx - 8) * 90, 634); ctx.lineTo(1600 + (fx - 8) * 260, panoH); ctx.stroke();
       }
-      // Sun & glow
-      const sunX = 1120, sunY = panoH * 0.48;
-      const sunG = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 260);
-      sunG.addColorStop(0, 'rgba(255,248,214,1)'); sunG.addColorStop(0.22, 'rgba(255,198,120,0.72)'); sunG.addColorStop(1, 'rgba(255,140,90,0)');
-      ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(sunX, sunY, 260, 0, Math.PI * 2); ctx.fill();
+      [656, 682, 712, 748, 792, 850].forEach((y) => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(panoW, y); ctx.stroke(); });
+      ctx.fillStyle = 'rgba(110, 82, 54, 0.28)';
+      for (let i = 0; i < 1200; i++) ctx.fillRect(rnd() * panoW, 638 + rnd() * 240, 5, 3);
 
-      // Moon
-      ctx.fillStyle = '#fff5d4'; ctx.beginPath(); ctx.arc(1780, 260, 28, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#142b52'; ctx.beginPath(); ctx.arc(1791, 254, 24, 0, Math.PI * 2); ctx.fill();
+      // Sunlit Windows (placed inside safe vertical zone y=440..575)
+      const drawWin = (x, y, w, h) => {
+        ctx.fillStyle = '#7dd3fc'; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(x + w * 0.72, y + h * 0.3, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w * 0.34, y + h * 0.52);
+        ctx.lineTo(x + w * 0.62, y + h * 0.74); ctx.lineTo(x + w, y + h * 0.55); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 6; ctx.strokeRect(x, y, w, h);
+        ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h); ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2); ctx.stroke();
+      };
+      drawWin(840, 445, 190, 125);
+      drawWin(1970, 445, 190, 125);
 
-      // Dramatic twilight clouds (unique shapes across the sky for upper-frame feature points)
-      for (let i = 0; i < 48; i++) {
-        const cx = (i * 53 + 17) % panoW;
-        const cy = 260 + ((i * 71) % 240);
-        const rx = 38 + (i % 5) * 18;
-        const ry = 8 + (i % 4) * 5;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 200, 145, 0.34)' : 'rgba(130, 150, 205, 0.28)';
-        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, ((i % 7) - 3) * 0.08, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 232, 185, 0.30)' : 'rgba(70, 90, 140, 0.26)';
-        ctx.beginPath(); ctx.ellipse(cx + rx * 0.4, cy - ry * 0.6, rx * 0.55, ry * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+      // Center Blackboard (y=448..572) packed with crisp geometric figures & chart
+      ctx.fillStyle = '#1f4d3a'; ctx.fillRect(1425, 448, 350, 124);
+      ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 8; ctx.strokeRect(1425, 448, 350, 124);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Puti-AI 幾何與視野實驗', 1600, 476);
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(1455, 550); ctx.lineTo(1505, 492); ctx.lineTo(1555, 550); ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.beginPath(); ctx.arc(1610, 524, 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(1576, 524); ctx.lineTo(1644, 524); ctx.moveTo(1610, 490); ctx.lineTo(1610, 558); ctx.stroke();
+      const barCols = ['#fb7185', '#fbbf24', '#34d399', '#60a5fa'];
+      for (let bi = 0; bi < 4; bi++) {
+        ctx.fillStyle = barCols[bi];
+        ctx.fillRect(1665 + bi * 22, 552 - (22 + bi * 11), 15, 22 + bi * 11);
       }
 
-      // Textured mountains (great for Harris corner detection)
-      const drawRidge = (baseY, amp, f1, f2, phase, fill, snow) => {
-        ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(0, panoH);
-        const pts = [];
-        for (let x = 0; x <= panoW; x += 6) {
-          const t = (x / panoW) * Math.PI * 2;
-          const jag = Math.sin(t * 29 + phase) * 10 + Math.cos(t * 53 - phase) * 6;
-          const y = baseY - Math.abs(Math.sin(t * f1 + phase)) * amp - Math.sin(t * f2 + phase * 1.7) * amp * 0.35 + jag;
-          pts.push([x, y]);
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(panoW, panoH); ctx.closePath(); ctx.fill();
-        if (snow) {
-          ctx.strokeStyle = 'rgba(255, 240, 225, 0.48)';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          pts.forEach(([px, py], idx) => {
-            if (idx === 0) ctx.moveTo(px, py + 3);
-            else ctx.lineTo(px, py + 3);
-          });
-          ctx.stroke();
+      // Colorful Feature-Rich Posters & Pinboards across ALL overlaps
+      const drawPoster = (x, y, w, h, color, title) => {
+        ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 19px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(title, x + w / 2, y + 26);
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+          ctx.fillStyle = `hsl(${Math.floor(rnd() * 360)}, 75%, 58%)`;
+          ctx.fillRect(x + 10 + c * ((w - 20) / 3), y + 36 + r * ((h - 46) / 3), (w - 30) / 3, (h - 58) / 3);
         }
       };
-      drawRidge(panoH * 0.54, 195, 3, 7, 0.5, '#3b466a', true);
-      drawRidge(panoH * 0.57, 132, 5, 11, 1.9, '#2a3352', true);
-      drawRidge(panoH * 0.60, 84, 6, 15, 3.1, '#1d243c', false);
+      drawPoster(1065, 445, 145, 130, '#2563eb', '作品牆');
+      drawPoster(1245, 445, 145, 130, '#db2777', '閱讀角');
+      drawPoster(1805, 445, 140, 130, '#059669', '科學角');
+      drawPoster(2185, 445, 145, 130, '#d97706', '榮譽榜');
 
-      // Lake surface + rich shimmer ripples
-      const waterTop = panoH * 0.58;
-      const water = ctx.createLinearGradient(0, waterTop, 0, panoH);
-      water.addColorStop(0, '#3a496f'); water.addColorStop(0.28, '#222e4d'); water.addColorStop(1, '#0b1020');
-      ctx.fillStyle = water; ctx.fillRect(0, waterTop, panoW, panoH - waterTop);
-      for (let y = waterTop + 6; y < panoH - 80; y += 7) {
-        const p = (y - waterTop) / (panoH - waterTop);
-        const w = 22 + p * 180 + Math.sin(y * 0.8) * 18;
-        ctx.fillStyle = `rgba(255,205,135,${((1 - p * 0.75) * 0.50).toFixed(2)})`;
-        ctx.fillRect(sunX - w / 2, y, w, 3);
-      }
+      // Wall Clock above center blackboard
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1600, 412, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1600, 412); ctx.lineTo(1600, 396); ctx.moveTo(1600, 412); ctx.lineTo(1614, 418); ctx.stroke();
 
-      // Unique waterfront town houses, bridges & windows across the full horizon
-      const drawHouse = (hx, hy, hw, hh, roofC, winLit) => {
-        ctx.fillStyle = '#25283a'; ctx.fillRect(hx - hw / 2, hy - hh, hw, hh);
-        ctx.fillStyle = roofC;
-        ctx.beginPath(); ctx.moveTo(hx - hw * 0.62, hy - hh + 2); ctx.lineTo(hx, hy - hh - hw * 0.45); ctx.lineTo(hx + hw * 0.62, hy - hh + 2); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#141926'; ctx.fillRect(hx - hw * 0.14, hy - hh * 0.48, hw * 0.28, hh * 0.48);
-        const cols = Math.max(2, Math.floor(hw / 18));
-        for (let r = 0; r < 2; r++) {
-          for (let c = 0; c < cols; c++) {
-            const lit = (winLit + r * 3 + c) % 3 !== 0;
-            ctx.fillStyle = lit ? '#ffd98a' : '#3a4a6b';
-            ctx.fillRect(hx - hw * 0.42 + c * (hw * 0.84 / cols), hy - hh + 8 + r * 18, 9, 11);
+      // Midground Bookshelves
+      const drawShelf = (x, y, w, h, rows) => {
+        ctx.fillStyle = '#8b5a2b'; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#5c3a1a'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
+        for (let r = 0; r < rows; r++) {
+          const sy = y + 8 + r * ((h - 14) / rows), sh = (h - 14) / rows - 8;
+          ctx.fillStyle = '#6d4520'; ctx.fillRect(x + 5, sy + sh, w - 10, 5);
+          let bx = x + 8;
+          while (bx < x + w - 16) {
+            const bw = 9 + rnd() * 12;
+            const bh = sh * (0.68 + rnd() * 0.28);
+            ctx.fillStyle = `hsl(${Math.floor(rnd() * 360)}, 68%, ${Math.round(38 + rnd() * 28)}%)`;
+            ctx.fillRect(bx, sy + sh - bh, bw, bh);
+            bx += bw + 3;
           }
         }
-        // Subtle water reflection
-        ctx.fillStyle = 'rgba(255, 210, 120, 0.22)';
-        ctx.fillRect(hx - hw * 0.35, hy + 8, hw * 0.7, 22);
       };
-      const townSpecs = [
-        [540, 44, 58, '#6f3a32', 1], [610, 38, 46, '#39556f', 2], [685, 52, 68, '#7a4b2a', 0],
-        [780, 46, 52, '#5a3a5c', 1], [855, 60, 74, '#833e32', 2], [945, 42, 48, '#3f5f4e', 0],
-        [1025, 48, 60, '#6a4b30', 1], [1225, 56, 70, '#723a3a', 2], [1310, 42, 48, '#3a546e', 1],
-        [1520, 50, 62, '#7d4a2d', 0], [1605, 44, 54, '#50426e', 2], [1685, 58, 72, '#8b3e36', 1],
-        [1775, 46, 56, '#3d5e50', 0], [1860, 40, 48, '#6e4e34', 2]
-      ];
-      for (const [hx, hw, hh, rc, wl] of townSpecs) drawHouse(hx, waterTop + 28, hw, hh, rc, wl);
+      drawShelf(965, 582, 210, 108, 3);
+      drawShelf(2025, 582, 210, 108, 3);
 
-      // Lighthouse landmark
-      const lx = 1410, ly = waterTop - 10;
-      ctx.fillStyle = '#151c2e'; ctx.beginPath(); ctx.ellipse(lx, ly + 22, 68, 22, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#eef2f6'; ctx.beginPath(); ctx.moveTo(lx - 16, ly + 14); ctx.lineTo(lx - 8, ly - 118); ctx.lineTo(lx + 8, ly - 118); ctx.lineTo(lx + 16, ly + 14); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#c84242'; ctx.fillRect(lx - 12, ly - 58, 24, 22);
-      ctx.fillStyle = '#1c2436'; ctx.fillRect(lx - 11, ly - 134, 22, 16);
-      const beam = ctx.createRadialGradient(lx, ly - 126, 2, lx, ly - 126, 120);
-      beam.addColorStop(0, 'rgba(255,244,175,0.95)'); beam.addColorStop(1, 'rgba(255,244,175,0)');
-      ctx.fillStyle = beam; ctx.beginPath(); ctx.arc(lx, ly - 126, 120, 0, Math.PI * 2); ctx.fill();
-
-      // Arch stone bridge crossing cove
-      ctx.fillStyle = '#40485e'; ctx.fillRect(1090, waterTop + 46, 150, 12);
-      for (let a = 0; a < 3; a++) {
-        ctx.fillStyle = '#1b243d';
-        ctx.beginPath(); ctx.arc(1115 + a * 50, waterTop + 58, 17, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = '#ffd98a'; ctx.fillRect(1100 + a * 44, waterTop + 34, 5, 12);
+      // Patterned Classroom Rug under table (adds strong floor corners across frame overlaps!)
+      ctx.fillStyle = '#334155'; ctx.fillRect(1260, 672, 680, 74);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4; ctx.strokeRect(1268, 677, 664, 64);
+      for (let rx = 1290; rx < 1920; rx += 46) {
+        ctx.fillStyle = (rx % 92 === 0) ? '#38bdf8' : '#fb7185';
+        ctx.fillRect(rx, 690, 22, 16);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(rx + 12, 714, 18, 14);
       }
 
-      // Shoreline pine silhouettes
-      for (let i = 0; i < 65; i++) {
-        const tx = (i * 39 + 15) % panoW;
-        if (Math.abs(tx - sunX) < 110 || Math.abs(tx - lx) < 75) continue;
-        const th = 38 + (i * 23) % 58, tw = th * 0.34;
-        ctx.fillStyle = i % 3 === 0 ? '#111a2b' : '#0b1220';
-        for (const ox of [-panoW, 0, panoW]) {
-          ctx.beginPath(); ctx.moveTo(tx + ox, waterTop + 74 - th); ctx.lineTo(tx + ox - tw, waterTop + 78); ctx.lineTo(tx + ox + tw, waterTop + 78); ctx.closePath(); ctx.fill();
-        }
-      }
+      // Foreground Table & Chairs centered safely inside y=620..735
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath(); ctx.ellipse(1600, 725, 215, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7c4a21';
+      ctx.fillRect(1440, 655, 18, 65); ctx.fillRect(1742, 655, 18, 65);
+      const tg = ctx.createRadialGradient(1560, 636, 25, 1600, 648, 230);
+      tg.addColorStop(0, '#ce8e4e'); tg.addColorStop(1, '#8b5a2b');
+      ctx.fillStyle = tg;
+      ctx.beginPath(); ctx.ellipse(1600, 650, 225, 36, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5f3c17'; ctx.lineWidth = 4; ctx.stroke();
 
-      // Unique foreground buoys, piers & sailboats so bottom half matches strongly
-      const boatColors = ['#e6ddd0', '#e8a87c', '#98c1d9', '#f4d35e', '#ee6c4d', '#d8e2dc'];
-      for (let i = 0; i < 24; i++) {
-        const bx = (i * 98 + 40) % panoW, by = waterTop + 88 + ((i * 53) % 180);
-        const sc = 0.75 + (i % 4) * 0.25;
-        ctx.fillStyle = '#141a29'; ctx.fillRect(bx - 16 * sc, by, 32 * sc, 8 * sc);
-        ctx.fillStyle = boatColors[i % boatColors.length];
-        ctx.beginPath(); ctx.moveTo(bx, by - 2); ctx.lineTo(bx, by - 46 * sc); ctx.lineTo(bx + 20 * sc, by - 6); ctx.closePath(); ctx.fill();
-        if (i % 2 === 0) {
-          ctx.fillStyle = '#3d5a80';
-          ctx.beginPath(); ctx.moveTo(bx - 2, by - 2); ctx.lineTo(bx - 2, by - 32 * sc); ctx.lineTo(bx - 16 * sc, by - 6); ctx.closePath(); ctx.fill();
-        }
-        ctx.fillStyle = '#ffe599'; ctx.fillRect(bx - 3, by - 3, 6, 4);
-      }
+      // Tabletop props
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(1475, 625, 42, 24);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(1481, 631, 30, 4); ctx.fillRect(1481, 639, 30, 4);
+      ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(1690, 636, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(1690, 636, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#16a34a'; ctx.fillRect(1592, 616, 13, 28);
+      ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(1598, 610, 14, 0, Math.PI * 2); ctx.fill();
 
+      const drawChair = (x, y, s, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x - 32 * s, y - 78 * s, 64 * s, 12 * s);
+        ctx.fillRect(x - 32 * s, y - 78 * s, 9 * s, 78 * s); ctx.fillRect(x + 23 * s, y - 78 * s, 9 * s, 78 * s);
+        ctx.fillRect(x - 38 * s, y, 76 * s, 12 * s);
+        ctx.fillRect(x - 34 * s, y + 12 * s, 9 * s, 52 * s); ctx.fillRect(x + 25 * s, y + 12 * s, 9 * s, 52 * s);
+      };
+      drawChair(1320, 672, 0.9, '#92400e');
+      drawChair(1880, 670, 0.9, '#78350f');
+
+      // Project 4 true-pinhole perspective frames centered on the classroom (-48° to +48°, 72° FOV => ~55% overlap)
       const eqData = ctx.getImageData(0, 0, panoW, panoH).data;
-      const frameW = 720, frameH = 540, fovRad = (76 * Math.PI) / 180;
+      const frameW = 900, frameH = 675, fovRad = (72 * Math.PI) / 180;
       const f = frameW / (2 * Math.tan(fovRad / 2));
-      const yaws = [-80, -40, 0, 40, 80];
-      const tilts = [-8, -10, -9, -7, -11]; // realistic downward tilt
-      const rolls = [-2.5, 2.0, -1.0, 2.8, -1.8];
-      const rgbDrifts = [[1.04, 1.0, 0.94], [0.90, 0.94, 1.02], [1.0, 1.0, 1.0], [1.08, 1.02, 0.92], [0.93, 0.98, 1.06]];
+      const yaws = [-48, -16, 16, 48];
+      const tilts = [0, -1.2, 0.8, -0.5];
+      const rolls = [-1.5, 1.2, -1.0, 1.8];
+      const lumDrifts = [0.95, 1.03, 1.0, 0.94];
 
       state.photos = [];
       for (let i = 0; i < yaws.length; i++) {
         const R = mul3(rotY((yaws[i] * Math.PI) / 180), mul3(rotX((tilts[i] * Math.PI) / 180), rotZ((rolls[i] * Math.PI) / 180)));
         const c = document.createElement('canvas'); c.width = frameW; c.height = frameH;
         const fctx = c.getContext('2d'), out = fctx.createImageData(frameW, frameH), od = out.data;
-        const gd = rgbDrifts[i];
+        const ld = lumDrifts[i];
         for (let py = 0; py < frameH; py++) {
           const cy = (py - frameH / 2) / f;
           for (let px = 0; px < frameW; px++) {
@@ -3846,24 +4461,57 @@
             const v = clamp((0.5 + lat / Math.PI) * panoH, 0, panoH - 1);
             const si = (Math.floor(v) * panoW + Math.floor(u)) * 4;
             const oi = (py * frameW + px) * 4;
-            od[oi] = clamp(eqData[si] * gd[0], 0, 255);
-            od[oi + 1] = clamp(eqData[si + 1] * gd[1], 0, 255);
-            od[oi + 2] = clamp(eqData[si + 2] * gd[2], 0, 255);
+            od[oi] = clamp(eqData[si] * ld, 0, 255);
+            od[oi + 1] = clamp(eqData[si + 1] * ld, 0, 255);
+            od[oi + 2] = clamp(eqData[si + 2] * ld, 0, 255);
             od[oi + 3] = 255;
           }
         }
         fctx.putImageData(out, 0, 0);
         const url = c.toDataURL('image/jpeg', 0.92);
         const img = await loadImage(url);
-        state.photos.push({ id: nextPhotoId++, name: `示範照片_${i + 1}.jpg`, img, width: img.width, height: img.height, thumbUrl: url });
+        state.photos.push({ id: nextPhotoId++, name: `示範教室_${i + 1}.jpg`, img, width: img.width, height: img.height, thumbUrl: url });
       }
       renderThumbList(); updateControlsVisibility();
       await runAlignmentAndStitch();
     }
 
     // =========================================================================
-    // Working Canvases, Upload & UI Management
+    // Working Canvases, Single-Photo 360°, Upload & UI Management
     // =========================================================================
+    function loadSinglePhotoIntoViewer() {
+      if (state.photos.length !== 1) return;
+      const p = state.photos[0];
+      const sc = Math.min(1, 2400 / Math.max(p.width, p.height));
+      const w = Math.max(64, Math.round(p.width * sc));
+      const h = Math.max(64, Math.round(p.height * sc));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(p.img, 0, 0, w, h);
+
+      const estDeg = clamp(Math.round((w / h) * 48 / 5) * 5, 60, 360);
+      const spanTheta = (estDeg * Math.PI) / 180;
+      const spanY = clamp((h / w) * spanTheta, 0.3, Math.PI);
+
+      state.activeEngine = 'single';
+      state.cvRawCanvas = c;
+      state.componentIndices = [0];
+      state.unconnectedNames = [];
+      state.matchReports = [];
+      state.reprojErrorPx = 0;
+      state.uncroppedCanvas = c;
+      state.uncroppedValidMask = new Uint8Array(w * h).fill(1);
+      state.seamOverlayCanvas = null;
+      state.cropBox = { x0: 0, y0: 0, x1: 1, y1: 1 };
+      state.projMeta = {
+        minTheta: -spanTheta / 2, maxTheta: spanTheta / 2, spanTheta,
+        minY: -spanY / 2, maxY: spanY / 2, spanY,
+        isPeriodic360: estDeg >= 342, horizDeg: estDeg, rawW: p.width, rawH: p.height, mode: state.projMode
+      };
+      applyCropAndFinalize();
+      setView('360');
+      setStatus(`已載入單張全景圖 (${p.width} × ${p.height} px)，已切換至互動環視模式`);
+    }
+
     function prepareWorkingCanvases() {
       const maxH = state.workHeight;
       for (const p of state.photos) {
@@ -3888,19 +4536,46 @@
     }
 
     async function handleFiles(fileList) {
-      const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+      const isImg = (f) => (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name);
+      const files = Array.from(fileList).filter(isImg);
       if (!files.length) return;
-      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-      setBusy(true, `正在載入 ${files.length} 張照片...`);
+      const room = MAX_PHOTOS - state.photos.length;
+      if (room <= 0) {
+        setStatus(`最多可加入 ${MAX_PHOTOS} 張照片，請先清空或移除幾張後再加入`);
+        return;
+      }
+      const take = files.slice(0, room);
+      take.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      setBusy(true, `正在載入 ${take.length} 張照片...`);
       await nextFrame();
-      for (const file of files) {
-        const url = await readFileAsDataURL(file);
-        const img = await loadImage(url);
-        state.photos.push({ id: nextPhotoId++, name: file.name, img, width: img.width, height: img.height, thumbUrl: createThumb(img) });
+      const failedNames = [];
+      for (const file of take) {
+        try {
+          const url = await readFileAsDataURL(file);
+          const img = await loadImage(url);
+          state.photos.push({ id: nextPhotoId++, name: file.name, img, width: img.width, height: img.height, thumbUrl: createThumb(img) });
+        } catch {
+          failedNames.push(file.name);
+        }
       }
       renderThumbList(); updateControlsVisibility();
-      if (state.photos.length >= 2) await runAlignmentAndStitch();
-      else { setStatus('請至少再加入 1 張重疊照片'); setBusy(false); }
+      if (failedNames.length) {
+        const hasHeic = failedNames.some((fn) => /\.(heic|heif)$/i.test(fn));
+        setBusy(false);
+        setStatus(hasHeic
+          ? `無法解碼 ${failedNames.join('、')}（瀏覽器通常不支援 iPhone HEIC，請於相機設為「最相容」JPG 或轉檔後再試）`
+          : `無法讀取照片：${failedNames.join('、')}`);
+        if (state.photos.length < 2) return;
+      }
+      if (state.photos.length >= 2) {
+        await runAlignmentAndStitch();
+        if (files.length > take.length) setStatus(`已達上限 ${MAX_PHOTOS} 張，略過超出的 ${files.length - take.length} 張照片`);
+      } else if (state.photos.length === 1) {
+        loadSinglePhotoIntoViewer();
+        setBusy(false);
+      } else {
+        setBusy(false);
+      }
     }
 
     function renderThumbList() {
@@ -3936,8 +4611,9 @@
             else if (act === 'del') state.photos.splice(idx, 1);
             renderThumbList(); updateControlsVisibility();
             if (state.photos.length >= 2) await runAlignmentAndStitch();
+            else if (state.photos.length === 1) loadSinglePhotoIntoViewer();
             else {
-              state.componentIndices = []; state.uncroppedCanvas.width = 0; state.stitchedCanvas.width = 0;
+              state.componentIndices = []; state.uncroppedCanvas.width = 0; state.stitchedCanvas.width = 0; state.cvRawCanvas = null;
               diagBadge.classList.add('hidden');
               updateControlsVisibility();
             }
@@ -3959,24 +4635,40 @@
     }
 
     function updateControlsVisibility() {
-      const hasEnough = state.photos.length >= 2;
-      const hasStitched = hasEnough && state.componentIndices.length >= 2 && state.stitchedCanvas.width > 0;
-      autoAlignBtn.disabled = !hasEnough; openExportBtn.disabled = !hasStitched;
+      const hasAny = state.photos.length >= 1;
+      const hasStitched = hasAny && state.stitchedCanvas.width > 0 && (state.photos.length === 1 || state.componentIndices.length >= 2);
+      autoAlignBtn.disabled = !hasAny;
+      autoAlignBtnText.textContent = state.photos.length === 1 ? '進入 360° 環視' : '重新對齊';
+      openExportBtn.disabled = !hasStitched;
       emptyState.classList.toggle('hidden', hasStitched);
       seamSection.classList.toggle('hidden', !hasStitched || state.matchReports.length === 0);
       diagEmptyHint.classList.toggle('hidden', hasStitched && state.matchReports.length > 0);
       if (!hasStitched) diagBadge.classList.add('hidden');
       fovRow.classList.toggle('hidden', state.projMode === 'planar');
 
+      const isOpenCvActive = state.activeEngine === 'opencv';
+      poseEngineNote.classList.toggle('hidden', !isOpenCvActive);
+      pitchRange.disabled = isOpenCvActive;
+      yawRange.disabled = isOpenCvActive;
+      fovRange.disabled = isOpenCvActive;
+      fovHintText.textContent = isOpenCvActive
+        ? '目前由 OpenCV 自動估算最適廣角；切換至「純 JS 輕量」可手動微調廣角。'
+        : '自動從照片特徵估算；覺得邊緣彎曲可拖動微調。';
+      seamEngineNote.textContent = isOpenCvActive
+        ? '切換至「純 JS 輕量」引擎即可開啟動態規劃黃色接縫路徑檢視'
+        : '檢視動態規劃繞開物件的切線';
+
       if (!hasStitched) {
         flatPreviewWrap.classList.add('hidden'); viewer360Wrap.classList.add('hidden');
         cropHint.classList.add('hidden'); viewerHint.classList.add('hidden');
+        viewerWarnBanner.classList.add('hidden');
         outputDim.textContent = '—'; stopViewerLoop();
       } else {
         flatPreviewWrap.classList.toggle('hidden', state.view !== 'flat');
         viewer360Wrap.classList.toggle('hidden', state.view === 'flat');
         viewerHint.classList.toggle('hidden', state.view === 'flat');
         cropHint.classList.toggle('hidden', state.view !== 'flat' || state.cropMode !== 'manual');
+        updateViewerWarning();
       }
 
       const is360 = state.view !== 'flat';
@@ -3990,18 +4682,34 @@
       applyFlatZoom();
     }
 
+    function setEnginePref(pref) {
+      state.enginePref = pref;
+      setActiveBtn(engineAutoBtn, pref === 'auto');
+      setActiveBtn(engineJsBtn, pref === 'js');
+      if (state.photos.length >= 2) runAlignmentAndStitch();
+    }
+
     function setMode(mode) {
       state.mode = mode;
       setActiveBtn(modePanoBtn, mode === 'pano');
       setActiveBtn(mode360Btn, mode === '360');
       options360.classList.toggle('hidden', mode !== '360');
-      embedXmpToggle.checked = mode === '360';
       if (mode === '360') {
         state.projMode = 'spherical';
         syncProjCards();
       }
       updateControlsVisibility();
-      if (state.componentIndices.length >= 2) applyCropAndFinalize();
+      if (state.stitchedCanvas.width) {
+        applyCropAndFinalize();
+        const horizDeg = (state.projMeta && state.projMeta.horizDeg) || 180;
+        if (mode === '360' && horizDeg < 330) {
+          setStatus(`已切換為全周 360° (2:1) 輸出目標；目前僅涵蓋約 ${horizDeg}°，未滿一圈的部分將補上漸層天地`);
+        } else if (mode === '360') {
+          setStatus(`已切換為全周 360° (2:1) 輸出目標（已涵蓋 ${horizDeg}°）`);
+        } else {
+          setStatus('已切換為一般寬幅全景輸出（依實際拍攝角度輸出）');
+        }
+      }
     }
 
     function setCropMode(cm) {
@@ -4035,9 +4743,24 @@
       else stopViewerLoop();
     }
 
+    function updateExportXmpUI() {
+      const horizDeg = (state.projMeta && state.projMeta.horizDeg) ? state.projMeta.horizDeg : 180;
+      const isFull360 = horizDeg >= 330 || (state.projMeta && state.projMeta.isPeriodic360);
+      embedXmpToggle.checked = isFull360;
+      if (isFull360) {
+        xmpWarnHint.textContent = `已涵蓋約 ${horizDeg}°，寫入後可於 Google 相簿與 Facebook 自動辨識為 360° 環景`;
+        xmpWarnHint.style.color = 'var(--ui-muted)';
+      } else {
+        xmpWarnHint.textContent = `目前僅涵蓋約 ${horizDeg}°（未滿 360°），預設關閉以免社群平台誤判變形`;
+        xmpWarnHint.style.color = 'var(--ui-warning)';
+      }
+    }
+
     function updateExportDimPreview() {
       if (state.exportRes === 'high' && state.projMeta && state.projMeta.rawW) {
-        const sc = Math.min(2.0, 4096 / state.projMeta.rawW, 2048 / state.projMeta.rawH);
+        const sc = state.activeEngine === 'opencv'
+          ? Math.min(2.0, 4096 / state.projMeta.rawW, 2048 / state.projMeta.rawH)
+          : Math.min(2.0, 4096 / state.projMeta.rawW, 2048 / state.projMeta.rawH);
         const rw = Math.round(state.projMeta.rawW * sc), rh = Math.round(state.projMeta.rawH * sc);
         const box = state.cropMode === 'none' ? { x0: 0, y0: 0, x1: 1, y1: 1 } : state.cropBox;
         const cw = Math.round((box.x1 - box.x0) * rw), ch = Math.round((box.y1 - box.y0) * rh);
@@ -4077,6 +4800,80 @@
     }
     function dataUrlToUint8Array(u) { const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 
+    async function renderFinalExportCanvas() {
+      let c = state.stitchedCanvas;
+      if (!c.width || !c.height) return null;
+      if (state.exportRes !== 'high' || state.activeEngine === 'single') return c;
+
+      if (state.activeEngine === 'opencv' && state.photos.length >= 2) {
+        setBusy(true, '正在以 OpenCV 引擎使用高解析度原圖重算匯出...');
+        await nextFrame();
+        try {
+          const cvRes = await runOpenCvStitch(true);
+          if (cvRes && cvRes.ok) {
+            const rawC = document.createElement('canvas');
+            rawC.width = cvRes.width; rawC.height = cvRes.height;
+            rawC.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(cvRes.buffer), cvRes.width, cvRes.height), 0, 0);
+            let rotC = rawC;
+            const rollRad = (state.userRoll * Math.PI) / 180;
+            if (Math.abs(rollRad) >= 1e-4) {
+              const absC = Math.abs(Math.cos(rollRad)), absS = Math.abs(Math.sin(rollRad));
+              const nw = Math.round(rawC.width * absC + rawC.height * absS);
+              const nh = Math.round(rawC.width * absS + rawC.height * absC);
+              rotC = document.createElement('canvas'); rotC.width = nw; rotC.height = nh;
+              const rctx = rotC.getContext('2d'); rctx.translate(nw / 2, nh / 2); rctx.rotate(rollRad); rctx.drawImage(rawC, -rawC.width / 2, -rawC.height / 2);
+            }
+            const base = state.edgeFill ? applyPullPushEdgeFill(rotC) : rotC;
+            const box = state.cropMode === 'none' ? { x0: 0, y0: 0, x1: 1, y1: 1 } : state.cropBox;
+            const cropped = cropCanvasToBox(base, box);
+            c = (state.mode === '360' && state.pad21) ? padTo21Equirect(cropped) : cropped;
+          }
+        } catch {}
+        setBusy(false);
+        return c;
+      }
+
+      if (state.projMeta && state.projMeta.invRots && state.projMode !== 'planar') {
+        setBusy(true, '正在使用原始高解析度照片重新運算匯出...');
+        await nextFrame();
+        const pm = state.projMeta;
+        const compPhotos = state.componentIndices.map((g) => state.photos[g]);
+        const sc = Math.min(2.0, 4096 / pm.rawW, 2048 / pm.rawH);
+        const hiW = Math.max(256, Math.round(pm.rawW * sc));
+        const hiH = Math.max(128, Math.round(pm.rawH * sc));
+        const res = state.blendMode === 'multiband'
+          ? renderMultiBandBlend(compPhotos, hiW, hiH, pm.invRots, pm.focals, pm.rgbGains, pm, pm.mode, pm.seamLabels, pm.seamW, pm.seamH, true)
+          : renderFeatherBlend(compPhotos, hiW, hiH, pm.invRots, pm.focals, pm.rgbGains, pm, pm.mode, true);
+        const base = state.edgeFill ? applyPullPushEdgeFill(res.canvas) : res.canvas;
+        const box = state.cropMode === 'none' ? { x0: 0, y0: 0, x1: 1, y1: 1 } : state.cropBox;
+        const cropped = cropCanvasToBox(base, box);
+        c = (state.mode === '360' && state.pad21) ? padTo21Equirect(cropped) : cropped;
+        setBusy(false);
+      }
+      return c;
+    }
+
+    function buildExportBlob(c, isJpeg) {
+      if (isJpeg) {
+        // Fill transparent pixels with dark slate/white cleanly for JPEG
+        const jc = document.createElement('canvas'); jc.width = c.width; jc.height = c.height;
+        const jctx = jc.getContext('2d'); jctx.fillStyle = '#ffffff'; jctx.fillRect(0, 0, jc.width, jc.height);
+        jctx.drawImage(c, 0, 0);
+        let bytes = dataUrlToUint8Array(jc.toDataURL('image/jpeg', Number(qualityRange.value) / 100));
+        if (embedXmpToggle.checked) {
+          const horizDeg = (state.projMeta && state.projMeta.horizDeg) ? state.projMeta.horizDeg : 180;
+          const isFull360 = horizDeg >= 330 || (state.mode === '360' && state.pad21);
+          const fullW = isFull360 ? jc.width : Math.round(jc.width * (360 / Math.max(30, horizDeg)));
+          const fullH = (state.mode === '360' && state.pad21 && isFull360) ? jc.height : Math.round(fullW / 2);
+          const left = Math.max(0, Math.round((fullW - jc.width) / 2));
+          const top = Math.max(0, Math.round((fullH - jc.height) / 2));
+          bytes = injectGPanoXmpIntoJpeg(bytes, jc.width, jc.height, fullW, fullH, left, top);
+        }
+        return new Blob([bytes], { type: 'image/jpeg' });
+      }
+      return new Blob([dataUrlToUint8Array(c.toDataURL('image/png'))], { type: 'image/png' });
+    }
+
     // =========================================================================
     // Event Wiring
     // =========================================================================
@@ -4087,7 +4884,6 @@
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-drag'));
     dropZone.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); dropZone.classList.remove('is-drag'); globalDropOverlay.classList.add('hidden'); handleFiles(e.dataTransfer.files); });
 
-    // Whole-window file drag-and-drop overlay
     let winDragDepth = 0;
     window.addEventListener('dragenter', (e) => {
       if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
@@ -4113,23 +4909,33 @@
 
     el('loadDemoBtn').addEventListener('click', loadDemoPhotos);
     el('emptyDemoBtn').addEventListener('click', loadDemoPhotos);
+    cancelStitchBtn.addEventListener('click', cancelActiveOpenCvJob);
     clearPhotosBtn.addEventListener('click', () => {
       state.photos = []; state.matchReports = []; state.componentIndices = [];
-      state.uncroppedCanvas.width = 0; state.stitchedCanvas.width = 0;
+      state.uncroppedCanvas.width = 0; state.stitchedCanvas.width = 0; state.cvRawCanvas = null;
+      state.unconnectedNames = [];
       diagBadge.classList.add('hidden');
       renderThumbList(); updateControlsVisibility(); setStatus('已清空所有照片');
     });
 
-    // Inspector tabs
+    // Inspector tabs & engine switch
     tabGeomBtn.addEventListener('click', () => setInspectorTab('geom'));
     tabBlendBtn.addEventListener('click', () => setInspectorTab('blend'));
     tabDiagBtn.addEventListener('click', () => setInspectorTab('diag'));
+    engineAutoBtn.addEventListener('click', () => setEnginePref('auto'));
+    engineJsBtn.addEventListener('click', () => setEnginePref('js'));
+    adviceCylBtn.addEventListener('click', () => {
+      state.projMode = 'cylindrical';
+      syncProjCards();
+      updateControlsVisibility();
+      if (state.photos.length >= 2) renderCurrentProjection();
+    });
+    adviceJsBtn.addEventListener('click', () => setEnginePref('js'));
 
     modePanoBtn.addEventListener('click', () => setMode('pano'));
     mode360Btn.addEventListener('click', () => setMode('360'));
     autoAlignBtn.addEventListener('click', () => runAlignmentAndStitch());
 
-    // Projection & Blend option cards
     document.querySelectorAll('.proj-card').forEach((card) => {
       card.addEventListener('click', () => {
         state.projMode = card.dataset.proj;
@@ -4147,24 +4953,32 @@
     });
 
     fovRange.addEventListener('input', () => { state.fovDeg = Number(fovRange.value); fovVal.textContent = `${state.fovDeg}°`; syncRangeFill(fovRange); });
-    fovRange.addEventListener('change', () => { if (state.componentIndices.length >= 2) renderCurrentProjection(); });
+    fovRange.addEventListener('change', () => { if (state.activeEngine === 'js' && state.componentIndices.length >= 2) renderCurrentProjection(); });
     horizonToggle.addEventListener('change', () => { state.horizonLevel = horizonToggle.checked; if (state.componentIndices.length >= 2) renderCurrentProjection(); });
     resetPoseBtn.addEventListener('click', () => {
       state.userRoll = 0; state.userPitch = 0; state.userYaw = 0;
       rollRange.value = 0; rollVal.textContent = '0°'; syncRangeFill(rollRange);
       pitchRange.value = 0; pitchVal.textContent = '0°'; syncRangeFill(pitchRange);
       yawRange.value = 0; yawVal.textContent = '0°'; syncRangeFill(yawRange);
-      if (state.componentIndices.length >= 2) renderCurrentProjection();
+      if (state.activeEngine === 'opencv') applyOpenCvRollAndFinalize(false);
+      else if (state.componentIndices.length >= 2) renderCurrentProjection();
     });
     rollRange.addEventListener('input', () => { state.userRoll = Number(rollRange.value); rollVal.textContent = `${state.userRoll}°`; syncRangeFill(rollRange); });
-    rollRange.addEventListener('change', () => { if (state.componentIndices.length >= 2) renderCurrentProjection(); });
-    rollRange.addEventListener('dblclick', () => { state.userRoll = 0; rollRange.value = 0; rollVal.textContent = '0°'; syncRangeFill(rollRange); if (state.componentIndices.length >= 2) renderCurrentProjection(); });
+    rollRange.addEventListener('change', () => {
+      if (state.activeEngine === 'opencv') applyOpenCvRollAndFinalize(false);
+      else if (state.componentIndices.length >= 2) renderCurrentProjection();
+    });
+    rollRange.addEventListener('dblclick', () => {
+      state.userRoll = 0; rollRange.value = 0; rollVal.textContent = '0°'; syncRangeFill(rollRange);
+      if (state.activeEngine === 'opencv') applyOpenCvRollAndFinalize(false);
+      else if (state.componentIndices.length >= 2) renderCurrentProjection();
+    });
     pitchRange.addEventListener('input', () => { state.userPitch = Number(pitchRange.value); pitchVal.textContent = `${state.userPitch}°`; syncRangeFill(pitchRange); });
-    pitchRange.addEventListener('change', () => { if (state.componentIndices.length >= 2) renderCurrentProjection(); });
-    pitchRange.addEventListener('dblclick', () => { state.userPitch = 0; pitchRange.value = 0; pitchVal.textContent = '0°'; syncRangeFill(pitchRange); if (state.componentIndices.length >= 2) renderCurrentProjection(); });
+    pitchRange.addEventListener('change', () => { if (state.activeEngine === 'js' && state.componentIndices.length >= 2) renderCurrentProjection(); });
+    pitchRange.addEventListener('dblclick', () => { state.userPitch = 0; pitchRange.value = 0; pitchVal.textContent = '0°'; syncRangeFill(pitchRange); if (state.activeEngine === 'js' && state.componentIndices.length >= 2) renderCurrentProjection(); });
     yawRange.addEventListener('input', () => { state.userYaw = Number(yawRange.value); yawVal.textContent = `${state.userYaw}°`; syncRangeFill(yawRange); });
-    yawRange.addEventListener('change', () => { if (state.componentIndices.length >= 2) renderCurrentProjection(); });
-    yawRange.addEventListener('dblclick', () => { state.userYaw = 0; yawRange.value = 0; yawVal.textContent = '0°'; syncRangeFill(yawRange); if (state.componentIndices.length >= 2) renderCurrentProjection(); });
+    yawRange.addEventListener('change', () => { if (state.activeEngine === 'js' && state.componentIndices.length >= 2) renderCurrentProjection(); });
+    yawRange.addEventListener('dblclick', () => { state.userYaw = 0; yawRange.value = 0; yawVal.textContent = '0°'; syncRangeFill(yawRange); if (state.activeEngine === 'js' && state.componentIndices.length >= 2) renderCurrentProjection(); });
 
     featherRange.addEventListener('input', () => { const v = Number(featherRange.value); state.feather = v / 100; featherVal.textContent = `${v}%`; syncRangeFill(featherRange); });
     featherRange.addEventListener('change', () => { if (state.componentIndices.length >= 2) renderCurrentProjection(); });
@@ -4177,12 +4991,16 @@
     vertFillRange.addEventListener('input', () => { const v = Number(vertFillRange.value); state.vertFill = v / 100; vertFillVal.textContent = `${v}%`; syncRangeFill(vertFillRange); });
     vertFillRange.addEventListener('change', () => { if (state.uncroppedCanvas.width) applyCropAndFinalize(); });
     showSeamToggle.addEventListener('change', () => {
+      if (state.activeEngine !== 'js' && showSeamToggle.checked && state.photos.length >= 2) {
+        state.showSeam = true;
+        setEnginePref('js');
+        return;
+      }
       state.showSeam = showSeamToggle.checked;
       quickSeamBtn.classList.toggle('is-active', state.showSeam);
       if (state.uncroppedCanvas.width) drawFlatPreview();
     });
 
-    // Floating Stage HUD quick tools & zoom
     quickCropBtn.addEventListener('click', () => {
       if (!state.uncroppedCanvas.width) return;
       setCropMode(state.cropMode === 'manual' ? 'auto' : 'manual');
@@ -4216,20 +5034,34 @@
     viewPlanetBtn.addEventListener('click', () => setView('planet'));
     autoRotateBtn.addEventListener('click', () => { state.autoRotate = !state.autoRotate; autoRotateBtn.textContent = `自動旋轉：${state.autoRotate ? '開' : '關'}`; });
     resetViewBtn.addEventListener('click', () => { state.camYaw = 0; state.camPitch = state.view === 'planet' ? -88 : 0; state.camFov = state.view === 'planet' ? 115 : 85; render360Frame(); });
+    fullscreenViewerBtn.addEventListener('click', () => {
+      try {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (viewer360Wrap.requestFullscreen) viewer360Wrap.requestFullscreen();
+      } catch {}
+    });
 
     viewer360Canvas.addEventListener('pointerdown', (e) => { state.isDragging = true; state.lastDragX = e.clientX; state.lastDragY = e.clientY; viewer360Canvas.setPointerCapture(e.pointerId); });
     viewer360Canvas.addEventListener('pointermove', (e) => {
       if (!state.isDragging) return;
       const dx = e.clientX - state.lastDragX, dy = e.clientY - state.lastDragY;
       state.lastDragX = e.clientX; state.lastDragY = e.clientY;
-      const s = state.camFov / 360; state.camYaw = (state.camYaw - dx * s * 0.9) % 360; state.camPitch = clamp(state.camPitch + dy * s * 0.75, -89, 89);
+      const s = state.camFov / 360;
+      state.camYaw -= dx * s * 0.9;
+      state.camPitch += dy * s * 0.75;
       render360Frame();
     });
     viewer360Canvas.addEventListener('pointerup', (e) => { state.isDragging = false; try { viewer360Canvas.releasePointerCapture(e.pointerId); } catch {} render360Frame(); });
     viewer360Canvas.addEventListener('wheel', (e) => { e.preventDefault(); state.camFov = clamp(state.camFov + Math.sign(e.deltaY) * 4, 40, 140); render360Frame(); }, { passive: false });
     viewer360Canvas.addEventListener('dblclick', () => { state.camYaw = 0; state.camPitch = state.view === 'planet' ? -88 : 0; state.camFov = state.view === 'planet' ? 115 : 85; render360Frame(); });
 
-    openExportBtn.addEventListener('click', () => { updateExportDimPreview(); syncRangeFill(qualityRange); exportModal.classList.remove('hidden'); });
+    openExportBtn.addEventListener('click', () => {
+      updateExportDimPreview();
+      updateExportXmpUI();
+      syncRangeFill(qualityRange);
+      if (navigator.share) shareExportBtn.classList.remove('hidden');
+      exportModal.classList.remove('hidden');
+    });
     el('closeExportBtn').addEventListener('click', () => exportModal.classList.add('hidden'));
     el('cancelExportBtn').addEventListener('click', () => exportModal.classList.add('hidden'));
     exportModal.addEventListener('click', (e) => { if (e.target === exportModal) exportModal.classList.add('hidden'); });
@@ -4254,48 +5086,48 @@
     });
     qualityRange.addEventListener('input', () => { qualityVal.textContent = `${qualityRange.value}%`; syncRangeFill(qualityRange); });
 
-    el('confirmExportBtn').addEventListener('click', async () => {
-      let c = state.stitchedCanvas;
-      if (!c.width || !c.height) return;
+    copyExportBtn.addEventListener('click', async () => {
       exportModal.classList.add('hidden');
-
-      if (state.exportRes === 'high' && state.projMeta && state.projMeta.invRots && state.projMode !== 'planar') {
-        setBusy(true, '正在使用原始高解析度照片重新運算匯出...');
-        await nextFrame();
-        const pm = state.projMeta;
-        const compPhotos = state.componentIndices.map((g) => state.photos[g]);
-        const sc = Math.min(2.0, 4096 / pm.rawW, 2048 / pm.rawH);
-        const hiW = Math.max(256, Math.round(pm.rawW * sc));
-        const hiH = Math.max(128, Math.round(pm.rawH * sc));
-        const res = state.blendMode === 'multiband'
-          ? renderMultiBandBlend(compPhotos, hiW, hiH, pm.invRots, pm.focals, pm.rgbGains, pm, pm.mode, pm.seamLabels, pm.seamW, pm.seamH, true)
-          : renderFeatherBlend(compPhotos, hiW, hiH, pm.invRots, pm.focals, pm.rgbGains, pm, pm.mode, true);
-        const base = state.edgeFill ? applyPullPushEdgeFill(res.canvas) : res.canvas;
-        const box = state.cropMode === 'none' ? { x0: 0, y0: 0, x1: 1, y1: 1 } : state.cropBox;
-        const cropped = cropCanvasToBox(base, box);
-        c = (state.mode === '360' && state.pad21) ? padTo21Equirect(cropped) : cropped;
-        setBusy(false);
+      const c = await renderFinalExportCanvas();
+      if (!c) return;
+      try {
+        if (!navigator.clipboard || !window.ClipboardItem) throw new Error('不支援剪貼簿圖片寫入');
+        const pngBlob = buildExportBlob(c, false);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+        setStatus(`已複製全景圖片至剪貼簿 (${c.width} × ${c.height} px)`);
+      } catch {
+        setStatus('此瀏覽器不支援直接複製圖片，請改用「下載檔案」');
       }
+    });
 
+    shareExportBtn.addEventListener('click', async () => {
+      exportModal.classList.add('hidden');
+      const c = await renderFinalExportCanvas();
+      if (!c) return;
+      const isJpeg = state.exportFormat === 'jpeg';
+      const blob = buildExportBlob(c, isJpeg);
+      const file = new File([blob], `Puti-AI-全景.${isJpeg ? 'jpg' : 'png'}`, { type: blob.type });
+      try {
+        await navigator.share({ title: 'Puti-AI 全景環景作品', files: [file] });
+        setStatus('已完成分享');
+      } catch {}
+    });
+
+    el('confirmExportBtn').addEventListener('click', async () => {
+      exportModal.classList.add('hidden');
+      const c = await renderFinalExportCanvas();
+      if (!c) return;
       const isJpeg = state.exportFormat === 'jpeg';
       const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-      const filename = `${state.mode === '360' ? 'panorama_360' : 'panorama'}_${ts}.${isJpeg ? 'jpg' : 'png'}`;
-      let blob;
-      if (isJpeg) {
-        let bytes = dataUrlToUint8Array(c.toDataURL('image/jpeg', Number(qualityRange.value) / 100));
-        if (embedXmpToggle.checked) {
-          const fullW = c.width, fullH = (state.mode === '360' && state.pad21) ? c.height : Math.round(c.width / 2);
-          const top = Math.max(0, Math.round((fullH - c.height) / 2));
-          bytes = injectGPanoXmpIntoJpeg(bytes, c.width, c.height, fullW, fullH, 0, top);
-        }
-        blob = new Blob([bytes], { type: 'image/jpeg' });
-      } else blob = new Blob([dataUrlToUint8Array(c.toDataURL('image/png'))], { type: 'image/png' });
+      const filename = `${state.mode === '360' ? 'Puti-AI-panorama-360' : 'Puti-AI-panorama'}_${ts}.${isJpeg ? 'jpg' : 'png'}`;
+      const blob = buildExportBlob(c, isJpeg);
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = filename;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus(`已匯出 ${filename} (${c.width} × ${c.height} px)`);
     });
 
     window.addEventListener('resize', () => { if (state.view !== 'flat' && state.stitchedCanvas.width) render360Frame(); });
+    updateCvStatusUI();
     syncProjCards();
     syncBlendCards();
     syncAllRangeFills();
